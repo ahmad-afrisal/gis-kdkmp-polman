@@ -21,6 +21,9 @@ class CooperationController extends Controller
             $query = Cooperation::query(); // ambil data farmer + user
 
             return DataTables::of($query)
+                ->addColumn('status_verval', function ($item) {
+                    return $item->status_verval ? 'YA' : 'BELUM';
+                })
                 ->addColumn('action', function ($item) {
                     return '
                     <a href="' . route('cooperations.images.index', $item->id) . '"

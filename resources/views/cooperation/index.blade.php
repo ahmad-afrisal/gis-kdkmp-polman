@@ -40,6 +40,10 @@
                             name: 'name'
                         },
                         {
+                            data: 'status_verval',
+                            name: 'status_verval'
+                        },
+                        {
                             data: 'action',
                             name: 'action',
                             orderable: false,
@@ -230,6 +234,7 @@
                                 <tr>
                                     <th>ID</th>
                                     <th>Nama</th>
+                                    <th>Status Verval</th>
                                     <th>Aksi</th>
                                 </tr>
                             </thead>

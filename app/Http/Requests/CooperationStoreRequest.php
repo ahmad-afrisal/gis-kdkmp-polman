@@ -51,6 +51,7 @@ class CooperationStoreRequest extends FormRequest
 
             'microsite_account' => 'boolean',
             'nib' => 'boolean',
+            'status_verval' => 'required|boolean',
             'leader_name' => 'nullable|string|max:255',
         ];
     }

@@ -39,6 +39,8 @@ class HomeController extends Controller
             'village' => $cooperation->village->name ?? null,
             'district' => $cooperation->village->district->name ?? null,
             'leader' => $cooperation->leader_name,
+            'subdomain' => $cooperation->subdomain,
+            'statusVerval' => $cooperation->status_verval ? 'YA' : 'BELUM',
             'members' => $cooperation->formTen
                 && ($cooperation->formTen->initial_membership !== null
                     || $cooperation->formTen->addition_of_members !== null)

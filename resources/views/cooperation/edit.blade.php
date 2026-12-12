@@ -259,6 +259,28 @@
                             </div>
                         </div>
 
+                        <div class="flex flex-wrap -mx-3 mb-6">
+                            <div class="w-full px-3">
+                                <label class="block mb-2 font-medium">
+                                    Status Verval :
+                                </label>
+                                <div class="flex items-center gap-8">
+                                    <label class="inline-flex items-center">
+                                        <input type="radio" name="status_verval" value="1"
+                                            class="form-radio text-green-600"
+                                            {{ old('status_verval', $cooperation->status_verval ?? 0) == 1 ? 'checked' : '' }}>
+                                        <span class="ml-2 text-gray-700">YA</span>
+                                    </label>
+                                    <label class="inline-flex items-center">
+                                        <input type="radio" name="status_verval" value="0"
+                                            class="form-radio text-red-600"
+                                            {{ old('status_verval', $cooperation->status_verval ?? 0) == 0 ? 'checked' : '' }}>
+                                        <span class="ml-2 text-gray-700">BELUM</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="bg-white mb-3 p-6 rounded-2xl border border-gray-100 shadow-sm">
                             <h3 class="text-lg font-bold text-gray-800 mb-6 border-b pb-2">Ketersediaan Gerai Layanan
                             </h3>

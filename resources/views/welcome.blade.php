@@ -193,13 +193,27 @@
                     return [latitude, longitude];
                 }
 
-                function createPopup(point, rows, coordinates) {
+                function getProfileUrl(subdomain) {
+                    if (typeof subdomain !== 'string' || !subdomain.trim()) {
+                        return null;
+                    }
+
+                    try {
+                        const url = new URL(subdomain.trim());
+                        return url.protocol === 'http:' || url.protocol === 'https:' ?
+                            url.href :
+                            null;
+                    } catch (error) {
+                        return null;
+                    }
+                }
+
+                function createPopup(point, rows, coordinates, profileUrl = null) {
                     const popup = document.createElement('div');
                     popup.className = 'w-64 overflow-hidden rounded-xl bg-white';
 
                     const photos = Array.isArray(point.photos) && point.photos.length ?
-                        point.photos :
-                        [cooperativeLogoUrl];
+                        point.photos : [cooperativeLogoUrl];
                     const imageFrame = document.createElement('div');
                     imageFrame.className = 'relative h-36 bg-gray-100';
                     const image = document.createElement('img');
@@ -268,6 +282,17 @@
                         content.appendChild(row);
                     });
 
+                    if (profileUrl) {
+                        const profileLink = document.createElement('a');
+                        profileLink.href = profileUrl;
+                        profileLink.target = '_blank';
+                        profileLink.rel = 'noopener noreferrer';
+                        profileLink.className =
+                            'mt-3 inline-flex text-xs font-semibold text-green-700 hover:underline';
+                        profileLink.textContent = 'Lihat Profil Koperasi';
+                        content.appendChild(profileLink);
+                    }
+
                     const mapsLink = document.createElement('a');
                     mapsLink.href = `https://www.google.com/maps?q=${coordinates[0]},${coordinates[1]}`;
                     mapsLink.target = '_blank';
@@ -287,10 +312,11 @@
 
                         const popup = createPopup(point, [
                             ['Ketua Pengurus', point.leader],
+                            ['Status Verval', point.statusVerval],
                             ['Desa', point.village],
                             ['Kecamatan', point.district],
                             ['Alamat', point.address]
-                        ], coordinates);
+                        ], coordinates, getProfileUrl(point.subdomain));
 
                         const marker = L.marker(coordinates, {
                                 icon: cooperationIcon
@@ -660,6 +686,32 @@
                         leader.textContent = cooperative.leader || 'Belum diisi';
 
                         card.append(type, name, memberLabel, members, leaderLabel, leader);
+
+                        if (cooperative.type === 'Koperasi Merah Putih') {
+                            const statusVervalLabel = document.createElement('p');
+                            statusVervalLabel.className =
+                                'mt-4 text-xs font-semibold uppercase tracking-wide text-slate-400';
+                            statusVervalLabel.textContent = 'Status Verval';
+
+                            const statusVerval = document.createElement('p');
+                            statusVerval.className = 'mt-1 text-sm font-bold text-slate-700';
+                            statusVerval.textContent = cooperative.statusVerval;
+
+                            card.append(statusVervalLabel, statusVerval);
+
+                            const profileUrl = getProfileUrl(cooperative.subdomain);
+                            if (profileUrl) {
+                                const profileLink = document.createElement('a');
+                                profileLink.href = profileUrl;
+                                profileLink.target = '_blank';
+                                profileLink.rel = 'noopener noreferrer';
+                                profileLink.className =
+                                    'mt-3 inline-flex text-xs font-semibold text-green-700 hover:underline';
+                                profileLink.textContent = 'Lihat Profil Koperasi';
+                                card.appendChild(profileLink);
+                            }
+                        }
+
                         cooperativeCardsTrack.appendChild(card);
                     });
 
@@ -774,7 +826,8 @@
                     <div class="flex items-center justify-between gap-3 sm:justify-end">
                         <span id="cooperative-cards-count" class="text-xs text-slate-500" aria-live="polite"></span>
                         <div class="flex gap-2" role="group" aria-label="Navigasi daftar koperasi">
-                            <button id="previous-cooperative-cards" type="button" aria-label="Geser ke koperasi sebelumnya"
+                            <button id="previous-cooperative-cards" type="button"
+                                aria-label="Geser ke koperasi sebelumnya"
                                 class="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40">
                                 <span aria-hidden="true">&lsaquo;</span>
                             </button>
@@ -794,8 +847,8 @@
                         class="w-full rounded-xl border-slate-300 text-sm shadow-sm placeholder:text-slate-400 focus:border-emerald-500 focus:ring-emerald-500">
                 </div>
                 <div id="cooperative-cards-track"
-                    class="mt-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-2"
-                    role="list" aria-label="Kartu informasi koperasi" tabindex="0"></div>
+                    class="mt-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-2" role="list"
+                    aria-label="Kartu informasi koperasi" tabindex="0"></div>
             </section>
 
             <section class="mt-7" aria-labelledby="statistics-heading">
@@ -872,7 +925,8 @@
                     <section id="activity-breakdown"
                         class="hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                         <div class="mb-3">
-                            <p class="text-xs font-bold uppercase tracking-[0.15em] text-emerald-700">Komposisi data</p>
+                            <p class="text-xs font-bold uppercase tracking-[0.15em] text-emerald-700">Komposisi data
+                            </p>
                             <h3 class="mt-1 text-lg font-extrabold text-slate-900">Kegiatan Usaha Teratas</h3>
                         </div>
                         <ul id="activity-list" class="divide-y divide-slate-100"></ul>
