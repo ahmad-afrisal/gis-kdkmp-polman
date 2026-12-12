@@ -67,6 +67,7 @@
                 const cooperationStats = @js($cooperationStats);
                 const existingStats = @js($existingCooperativeStats);
                 const existingStatusStats = @js($existingCooperativeStatusStats);
+                const existingStatusOrder = ['Aktif & Sehat', 'Aktif', 'Tidak Aktif'];
                 const activityStats = @js($businessActivityStats);
                 const villageBoundaries = @js($villages);
                 const districtBoundaries = @js($districts);
@@ -431,7 +432,12 @@
                     const stats = isExisting ? existingStats : cooperationStats;
                     const cards = isExisting ? [
                         ['Total Koperasi Existing', stats.total, '▦', 'bg-emerald-50 text-emerald-700'],
-                        ...existingStatusStats.map(status => [
+                        ...existingStatusStats.slice().sort((a, b) => {
+                            const aOrder = existingStatusOrder.indexOf(a.name);
+                            const bOrder = existingStatusOrder.indexOf(b.name);
+                            return (aOrder === -1 ? existingStatusOrder.length : aOrder) -
+                                (bOrder === -1 ? existingStatusOrder.length : bOrder);
+                        }).map(status => [
                             `Status: ${status.name}`,
                             status.count,
                             '▦',
