@@ -29,6 +29,14 @@
                 margin: 12px;
             }
 
+            #cooperative-cards-track {
+                scrollbar-width: none;
+            }
+
+            #cooperative-cards-track::-webkit-scrollbar {
+                display: none;
+            }
+
             @media (max-width: 640px) {
                 #command-map {
                     height: 58vh;
@@ -44,8 +52,21 @@
             (() => {
                 const cooperationPoints = @js($cooperationPoints);
                 const existingPoints = @js($existingCooperativePoints);
+                const cooperativeCards = [
+                    ...cooperationPoints.map(point => ({
+                        ...point,
+                        type: 'Koperasi Merah Putih',
+                        leader: point.leader
+                    })),
+                    ...existingPoints.map(point => ({
+                        ...point,
+                        type: 'Koperasi Existing',
+                        leader: point.chairperson
+                    }))
+                ];
                 const cooperationStats = @js($cooperationStats);
                 const existingStats = @js($existingCooperativeStats);
+                const existingStatusStats = @js($existingCooperativeStatusStats);
                 const activityStats = @js($businessActivityStats);
                 const villageBoundaries = @js($villages);
                 const districtBoundaries = @js($districts);
@@ -83,6 +104,7 @@
                 const existingLayer = L.layerGroup();
                 const villageLayer = L.layerGroup();
                 const districtLayer = L.layerGroup();
+                const searchablePoints = [];
                 const cooperationIcon = L.icon({
                     iconUrl: cooperationMarkerUrl,
                     iconSize: [42, 48],
@@ -269,11 +291,18 @@
                             ['Alamat', point.address]
                         ], coordinates);
 
-                        L.marker(coordinates, {
+                        const marker = L.marker(coordinates, {
                                 icon: cooperationIcon
                             })
                             .bindPopup(popup)
                             .addTo(cooperationLayer);
+                        searchablePoints.push({
+                            mode: 'cooperation',
+                            marker,
+                            coordinates,
+                            name: point.name,
+                            details: [point.village, point.district, point.address, point.leader]
+                        });
                     });
                 }
 
@@ -293,11 +322,26 @@
                                 ' / ')]
                         ], coordinates);
 
-                        L.marker(coordinates, {
+                        const marker = L.marker(coordinates, {
                                 icon: existingIcon
                             })
                             .bindPopup(popup)
                             .addTo(existingLayer);
+                        searchablePoints.push({
+                            mode: 'existing',
+                            marker,
+                            coordinates,
+                            name: point.name,
+                            details: [
+                                point.village,
+                                point.district,
+                                point.address,
+                                point.chairperson,
+                                point.status,
+                                point.type,
+                                point.businessActivity
+                            ]
+                        });
                     });
                 }
 
@@ -351,12 +395,22 @@
                     collapsed: false
                 }).addTo(map);
 
+                function escapeHtml(value) {
+                    return String(value).replace(/[&<>"']/g, character => ({
+                        '&': '&amp;',
+                        '<': '&lt;',
+                        '>': '&gt;',
+                        '"': '&quot;',
+                        "'": '&#039;'
+                    })[character]);
+                }
+
                 function statisticCard(label, value, icon, color) {
                     return `
                         <article class="rounded-2xl border border-slate-100 bg-white p-5 shadow-sm">
                             <div class="flex items-start justify-between gap-3">
                                 <div>
-                                    <p class="text-sm font-medium text-slate-500">${label}</p>
+                                    <p class="text-sm font-medium text-slate-500">${escapeHtml(label)}</p>
                                     <p class="mt-2 text-3xl font-extrabold tracking-tight text-slate-900">${Number(value || 0).toLocaleString('id-ID')}</p>
                                 </div>
                                 <span class="grid h-11 w-11 place-items-center rounded-xl ${color} text-lg">${icon}</span>
@@ -366,9 +420,9 @@
 
                 const statsContainer = document.getElementById('statistics-grid');
                 const activitySection = document.getElementById('activity-breakdown');
-                const statusSection = document.getElementById('status-breakdown');
                 const activeModeLabel = document.getElementById('active-mode-label');
                 const activeModeLabelCopy = document.getElementById('active-mode-label-copy');
+                const statisticsDescription = document.getElementById('statistics-description');
                 const mapCount = document.getElementById('map-count');
                 const toggleButtons = document.querySelectorAll('[data-map-mode]');
 
@@ -377,9 +431,12 @@
                     const stats = isExisting ? existingStats : cooperationStats;
                     const cards = isExisting ? [
                         ['Total Koperasi Existing', stats.total, '▦', 'bg-emerald-50 text-emerald-700'],
-                        ['Titik Terpetakan', stats.mapped, '⌖', 'bg-blue-50 text-blue-700'],
-                        ['Total Anggota', stats.members, '♙', 'bg-violet-50 text-violet-700'],
-                        ['Kecamatan', stats.districts, '⌂', 'bg-amber-50 text-amber-700']
+                        ...existingStatusStats.map(status => [
+                            `Status: ${status.name}`,
+                            status.count,
+                            '▦',
+                            'bg-blue-50 text-blue-700'
+                        ])
                     ] : [
                         ['Total Koperasi Merah Putih', stats.total, '▦', 'bg-rose-50 text-rose-700'],
                         ['Titik Terpetakan', stats.mapped, '⌖', 'bg-blue-50 text-blue-700'],
@@ -394,17 +451,13 @@
                         'Koperasi Existing' :
                         'Koperasi Merah Putih';
                     activeModeLabelCopy.textContent = activeModeLabel.textContent;
+                    statisticsDescription.textContent = isExisting ?
+                        'Total Koperasi Existing dan jumlah koperasi menurut setiap status aktif pada master data.' :
+                        'Dihitung dari data koperasi tersimpan.';
                     mapCount.textContent = `${Number(stats.mapped || 0).toLocaleString('id-ID')} titik`;
                     activitySection.classList.toggle('hidden', !isExisting);
-                    statusSection.classList.toggle('hidden', !isExisting);
 
                     if (isExisting) {
-                        document.getElementById('healthy-count').textContent =
-                            Number(stats.healthy || 0).toLocaleString('id-ID');
-                        document.getElementById('active-count').textContent =
-                            Number(stats.active || 0).toLocaleString('id-ID');
-                        document.getElementById('inactive-count').textContent =
-                            Number(stats.inactive || 0).toLocaleString('id-ID');
                         const activityList = document.getElementById('activity-list');
                         activityList.replaceChildren();
 
@@ -463,6 +516,179 @@
                     window.setTimeout(() => map.invalidateSize(), 50);
                 }
 
+                const mapSearchInput = document.getElementById('map-search');
+                const mapSearchResults = document.getElementById('map-search-results');
+                const mapSearchSummary = document.getElementById('map-search-summary');
+
+                function renderSearchResults() {
+                    const query = mapSearchInput.value.trim().toLocaleLowerCase('id-ID');
+                    mapSearchResults.replaceChildren();
+
+                    if (!query) {
+                        mapSearchResults.classList.add('hidden');
+                        mapSearchSummary.textContent = '';
+                        return;
+                    }
+
+                    const matches = searchablePoints.filter(point => [
+                        point.name,
+                        ...point.details
+                    ].filter(Boolean).join(' ').toLocaleLowerCase('id-ID').includes(query));
+                    mapSearchSummary.textContent = matches.length ?
+                        `${matches.length.toLocaleString('id-ID')} titik ditemukan` :
+                        'Tidak ada titik yang cocok.';
+                    mapSearchResults.classList.remove('hidden');
+
+                    matches.slice(0, 8).forEach(point => {
+                        const result = document.createElement('button');
+                        result.type = 'button';
+                        result.className =
+                            'flex w-full items-start justify-between gap-3 border-b border-slate-100 px-4 py-3 text-left last:border-0 hover:bg-emerald-50 focus:bg-emerald-50 focus:outline-none';
+
+                        const details = document.createElement('span');
+                        details.className = 'min-w-0';
+                        const name = document.createElement('span');
+                        name.className = 'block truncate text-sm font-bold text-slate-800';
+                        name.textContent = point.name || 'Nama koperasi belum diisi';
+                        const location = document.createElement('span');
+                        location.className = 'mt-1 block truncate text-xs text-slate-500';
+                        location.textContent = point.details.filter(Boolean).slice(0, 3).join(' · ');
+                        details.append(name, location);
+
+                        const dataset = document.createElement('span');
+                        dataset.className =
+                            'shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-600';
+                        dataset.textContent = point.mode === 'existing' ? 'Existing' : 'Merah Putih';
+                        result.append(details, dataset);
+                        result.addEventListener('click', () => {
+                            mapSearchInput.value = point.name || '';
+                            mapSearchResults.classList.add('hidden');
+                            showMode(point.mode);
+                            map.setView(point.coordinates, 16);
+                            point.marker.openPopup();
+                        });
+                        mapSearchResults.appendChild(result);
+                    });
+
+                    if (matches.length > 8) {
+                        const moreResults = document.createElement('p');
+                        moreResults.className = 'px-4 py-2 text-xs text-slate-500';
+                        moreResults.textContent =
+                            `Menampilkan 8 dari ${matches.length.toLocaleString('id-ID')} hasil. Perjelas kata kunci untuk hasil lainnya.`;
+                        mapSearchResults.appendChild(moreResults);
+                    }
+                }
+
+                mapSearchInput.addEventListener('input', renderSearchResults);
+                mapSearchInput.addEventListener('keydown', event => {
+                    if (event.key === 'Escape') {
+                        mapSearchInput.value = '';
+                        renderSearchResults();
+                    }
+                });
+
+                const cooperativeCardsTrack = document.getElementById('cooperative-cards-track');
+                const cooperativeCardsSearch = document.getElementById('cooperative-cards-search');
+                const cooperativeCardsCount = document.getElementById('cooperative-cards-count');
+                const previousCardsButton = document.getElementById('previous-cooperative-cards');
+                const nextCardsButton = document.getElementById('next-cooperative-cards');
+
+                function renderCooperativeCards() {
+                    const query = cooperativeCardsSearch.value.trim().toLocaleLowerCase('id-ID');
+                    const matches = cooperativeCards.filter(cooperative => [
+                        cooperative.name,
+                        cooperative.type,
+                        cooperative.leader,
+                        cooperative.village,
+                        cooperative.district
+                    ].filter(Boolean).join(' ').toLocaleLowerCase('id-ID').includes(query));
+                    cooperativeCardsTrack.replaceChildren();
+                    cooperativeCardsCount.textContent =
+                        `${matches.length.toLocaleString('id-ID')} koperasi`;
+
+                    if (!matches.length) {
+                        const emptyMessage = document.createElement('p');
+                        emptyMessage.className =
+                            'w-full rounded-xl bg-slate-50 px-4 py-8 text-center text-sm text-slate-500';
+                        emptyMessage.textContent = query ?
+                            'Tidak ada koperasi yang cocok dengan pencarian.' :
+                            'Belum ada data koperasi.';
+                        cooperativeCardsTrack.appendChild(emptyMessage);
+                        updateCardNavigation();
+                        return;
+                    }
+
+                    matches.forEach(cooperative => {
+                        const card = document.createElement('article');
+                        card.setAttribute('role', 'listitem');
+                        card.className =
+                            'flex min-w-[260px] max-w-[320px] flex-[0_0_82%] snap-start flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-[0_0_300px]';
+
+                        const type = document.createElement('span');
+                        type.className = cooperative.type === 'Koperasi Existing' ?
+                            'mb-3 w-fit rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700' :
+                            'mb-3 w-fit rounded-full bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700';
+                        type.textContent = cooperative.type;
+
+                        const name = document.createElement('h3');
+                        name.className = 'min-h-12 text-base font-extrabold leading-6 text-slate-900';
+                        name.textContent = cooperative.name || 'Nama koperasi belum diisi';
+
+                        const memberLabel = document.createElement('p');
+                        memberLabel.className = 'mt-4 text-xs font-semibold uppercase tracking-wide text-slate-400';
+                        memberLabel.textContent = 'Jumlah anggota';
+
+                        const members = document.createElement('p');
+                        members.className = 'mt-1 text-xl font-extrabold text-slate-800';
+                        members.textContent = cooperative.members === null ||
+                            cooperative.members === undefined ?
+                            'Belum diisi' :
+                            Number(cooperative.members).toLocaleString('id-ID');
+
+                        const leaderLabel = document.createElement('p');
+                        leaderLabel.className = 'mt-4 text-xs font-semibold uppercase tracking-wide text-slate-400';
+                        leaderLabel.textContent = 'Nama ketua';
+
+                        const leader = document.createElement('p');
+                        leader.className = 'mt-1 truncate text-sm font-semibold text-slate-700';
+                        leader.textContent = cooperative.leader || 'Belum diisi';
+
+                        card.append(type, name, memberLabel, members, leaderLabel, leader);
+                        cooperativeCardsTrack.appendChild(card);
+                    });
+
+                    cooperativeCardsTrack.scrollLeft = 0;
+                    updateCardNavigation();
+                }
+
+                function updateCardNavigation() {
+                    const canScroll = cooperativeCardsTrack.scrollWidth >
+                        cooperativeCardsTrack.clientWidth + 1;
+                    previousCardsButton.hidden = !canScroll;
+                    nextCardsButton.hidden = !canScroll;
+                    previousCardsButton.disabled = cooperativeCardsTrack.scrollLeft <= 0;
+                    nextCardsButton.disabled =
+                        cooperativeCardsTrack.scrollLeft + cooperativeCardsTrack.clientWidth >=
+                        cooperativeCardsTrack.scrollWidth - 1;
+                }
+
+                cooperativeCardsSearch.addEventListener('input', renderCooperativeCards);
+                cooperativeCardsTrack.addEventListener('scroll', updateCardNavigation);
+                previousCardsButton.addEventListener('click', () => {
+                    cooperativeCardsTrack.scrollBy({
+                        left: -cooperativeCardsTrack.clientWidth * 0.8,
+                        behavior: 'smooth'
+                    });
+                });
+                nextCardsButton.addEventListener('click', () => {
+                    cooperativeCardsTrack.scrollBy({
+                        left: cooperativeCardsTrack.clientWidth * 0.8,
+                        behavior: 'smooth'
+                    });
+                });
+                window.addEventListener('resize', updateCardNavigation);
+
+                renderCooperativeCards();
                 addCooperationMarkers();
                 addExistingMarkers();
                 toggleButtons.forEach(button => {
@@ -529,6 +755,43 @@
                 </div>
             </section>
 
+            <section class="mt-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                aria-labelledby="cooperative-cards-heading">
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-[0.15em] text-emerald-700">Direktori koperasi
+                        </p>
+                        <h2 id="cooperative-cards-heading" class="mt-1 text-xl font-extrabold text-slate-900">
+                            Daftar Koperasi
+                        </h2>
+                    </div>
+                    <div class="flex items-center justify-between gap-3 sm:justify-end">
+                        <span id="cooperative-cards-count" class="text-xs text-slate-500" aria-live="polite"></span>
+                        <div class="flex gap-2" role="group" aria-label="Navigasi daftar koperasi">
+                            <button id="previous-cooperative-cards" type="button" aria-label="Geser ke koperasi sebelumnya"
+                                class="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40">
+                                <span aria-hidden="true">&lsaquo;</span>
+                            </button>
+                            <button id="next-cooperative-cards" type="button" aria-label="Geser ke koperasi berikutnya"
+                                class="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40">
+                                <span aria-hidden="true">&rsaquo;</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <label for="cooperative-cards-search" class="mb-2 block text-sm font-semibold text-slate-700">
+                        Cari koperasi
+                    </label>
+                    <input id="cooperative-cards-search" type="search" autocomplete="off"
+                        placeholder="Cari nama koperasi, jenis, ketua, atau wilayah..."
+                        class="w-full rounded-xl border-slate-300 text-sm shadow-sm placeholder:text-slate-400 focus:border-emerald-500 focus:ring-emerald-500">
+                </div>
+                <div id="cooperative-cards-track"
+                    class="mt-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-2"
+                    role="list" aria-label="Kartu informasi koperasi" tabindex="0"></div>
+            </section>
+
             <section class="mt-7" aria-labelledby="statistics-heading">
                 <div class="mb-4 flex flex-wrap items-end justify-between gap-2">
                     <div>
@@ -538,7 +801,9 @@
                             Statistik <span id="active-mode-label">Koperasi Merah Putih</span>
                         </h2>
                     </div>
-                    <span class="text-xs text-slate-500">Dihitung dari data koperasi tersimpan</span>
+                    <p id="statistics-description" class="text-xs text-slate-500">
+                        Dihitung dari data koperasi tersimpan.
+                    </p>
                 </div>
                 <div id="statistics-grid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"></div>
             </section>
@@ -571,6 +836,20 @@
                                 </span>
                             </div>
                         </div>
+                        <div class="border-b border-slate-100 px-5 py-4">
+                            <label for="map-search" class="mb-2 block text-sm font-semibold text-slate-700">
+                                Cari titik koperasi
+                            </label>
+                            <div class="relative">
+                                <input id="map-search" type="search" autocomplete="off"
+                                    placeholder="Nama koperasi, desa, kecamatan, atau alamat..."
+                                    class="w-full rounded-xl border-slate-300 pr-4 text-sm shadow-sm placeholder:text-slate-400 focus:border-emerald-500 focus:ring-emerald-500">
+                                <div id="map-search-results"
+                                    class="absolute left-0 right-0 top-full z-[1000] mt-1 hidden max-h-72 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl"
+                                    role="group" aria-label="Hasil pencarian titik koperasi"></div>
+                            </div>
+                            <p id="map-search-summary" class="mt-2 text-xs text-slate-500" aria-live="polite"></p>
+                        </div>
                         <div class="p-3 sm:p-4">
                             <div id="command-map" role="application" aria-label="Peta interaktif sebaran koperasi">
                             </div>
@@ -584,35 +863,6 @@
                 </div>
 
                 <aside class="space-y-6 xl:col-span-4">
-                    <section id="status-breakdown"
-                        class="hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                        <div class="mb-4">
-                            <p class="text-xs font-bold uppercase tracking-[0.15em] text-emerald-700">Status koperasi
-                            </p>
-                            <h3 class="mt-1 text-lg font-extrabold text-slate-900">Kondisi Koperasi Existing</h3>
-                        </div>
-                        <div class="space-y-3">
-                            <div class="flex items-center justify-between rounded-xl bg-emerald-50 px-4 py-3">
-                                <span class="flex items-center gap-2 text-sm font-semibold text-emerald-900">
-                                    <span class="h-2.5 w-2.5 rounded-full bg-emerald-600"></span> Aktif &amp; Sehat
-                                </span>
-                                <strong id="healthy-count" class="text-lg text-emerald-800">0</strong>
-                            </div>
-                            <div class="flex items-center justify-between rounded-xl bg-blue-50 px-4 py-3">
-                                <span class="flex items-center gap-2 text-sm font-semibold text-blue-900">
-                                    <span class="h-2.5 w-2.5 rounded-full bg-blue-600"></span> Aktif
-                                </span>
-                                <strong id="active-count" class="text-lg text-blue-800">0</strong>
-                            </div>
-                            <div class="flex items-center justify-between rounded-xl bg-slate-100 px-4 py-3">
-                                <span class="flex items-center gap-2 text-sm font-semibold text-slate-700">
-                                    <span class="h-2.5 w-2.5 rounded-full bg-slate-500"></span> Tidak Aktif
-                                </span>
-                                <strong id="inactive-count" class="text-lg text-slate-800">0</strong>
-                            </div>
-                        </div>
-                    </section>
-
                     <section id="activity-breakdown"
                         class="hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                         <div class="mb-3">

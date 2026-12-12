@@ -52,6 +52,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/rat/2025', [DashboardController::class, 'rat2025'])->name('rat.2025');
     Route::get('/forms/2026', [DashboardController::class, 'forms2026'])->name('forms.2026');
     Route::get('/cooperation-members', [DashboardController::class, 'cooperationMember'])->name('cooperation-members');
+    Route::get('/cooperation-members/export', [DashboardController::class, 'cooperationMemberExport'])
+        ->name('cooperation-members.export');
     // Route::get('/online-attendance-analysis', [DashboardController::class, 'onlineAttendanceAnalysis'])->name('online-attendance-analysis');
     Route::get('/administrations', [AdministrationCompletenesController::class, 'index'])->name('administrations');
 

@@ -229,11 +229,16 @@
 
 
 
-                    {{-- <a href="{{ route('bussiness-assistants.form-rat.export') }}"
-                        class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded shadow-lg">Export</a> --}}
                     <div class="shadow overflow-hidden sm-rounded-md">
 
                         <div class="px-4 py-5 bg-white sm:p-6">
+                            <div class="mb-4 flex justify-end">
+                                <a href="{{ route('cooperation-members.export') }}"
+                                    class="inline-flex items-center gap-2 rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-green-800">
+                                    <i data-lucide="download" class="h-4 w-4"></i>
+                                    Export Data
+                                </a>
+                            </div>
 
                             <table id="crudTable" class="display cell-border">
                                 <thead>

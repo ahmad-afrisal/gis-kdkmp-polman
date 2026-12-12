@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\CooperationMemberExport;
 use App\Exports\FormEightExport;
 use App\Exports\FormNineExport;
 use App\Exports\FormThreeExport;
@@ -1088,6 +1089,11 @@ class DashboardController extends Controller
             'assistantLabels' => $assistantData->pluck('name'),
             'assistantValues' => $assistantData->pluck('total_members'),
         ]);
+    }
+
+    public function cooperationMemberExport()
+    {
+        return Excel::download(new CooperationMemberExport, 'data-anggota-koperasi.xlsx');
     }
 
     public function forms2026(){

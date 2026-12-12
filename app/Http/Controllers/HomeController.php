@@ -6,6 +6,7 @@ use App\Models\Announcement;
 use App\Models\Article;
 use App\Models\BussinessAssistant;
 use App\Models\Cooperation;
+use App\Models\CooperativeStatus;
 use App\Models\District;
 use App\Models\ExistingCooperative;
 use App\Models\Village;
@@ -19,6 +20,7 @@ class HomeController extends Controller
             'images',
             'village:id,name,district_id',
             'village.district:id,name',
+            'formTen:id,cooperation_id,initial_membership,addition_of_members',
         ])->get();
 
         $existingCooperatives = ExistingCooperative::with([
@@ -37,6 +39,12 @@ class HomeController extends Controller
             'village' => $cooperation->village->name ?? null,
             'district' => $cooperation->village->district->name ?? null,
             'leader' => $cooperation->leader_name,
+            'members' => $cooperation->formTen
+                && ($cooperation->formTen->initial_membership !== null
+                    || $cooperation->formTen->addition_of_members !== null)
+                ? (int) ($cooperation->formTen->initial_membership ?? 0)
+                    + (int) ($cooperation->formTen->addition_of_members ?? 0)
+                : null,
             'photos' => $cooperation->images
                 ->map(fn ($image) => asset('storage/' . $image->path))
                 ->values(),
@@ -77,41 +85,23 @@ class HomeController extends Controller
             'villages' => $cooperations->pluck('village_id')->filter()->unique()->count(),
         ];
 
-        $statusCategory = static function (?string $status): string {
-            $status = mb_strtolower($status ?? '');
-
-            if (
-                str_contains($status, 'tidak aktif')
-                || str_contains($status, 'tidak aktfi')
-                || str_contains($status, 'nonaktif')
-            ) {
-                return 'inactive';
-            }
-
-            if (str_contains($status, 'sehat')) {
-                return 'healthy';
-            }
-
-            return str_contains($status, 'aktif') ? 'active' : 'other';
-        };
-
         $existingCooperativeStats = [
             'total' => $existingCooperatives->count(),
             'mapped' => $existingCooperatives->filter(
                 fn ($item) => $hasCoordinates($item->latitude, $item->longitude)
             )->count(),
-            'members' => (int) $existingCooperatives->sum('number_of_members'),
-            'districts' => $existingCooperatives->pluck('district_id')->filter()->unique()->count(),
-            'healthy' => $existingCooperatives->filter(
-                fn ($item) => $statusCategory($item->cooperativeStatus->name ?? null) === 'healthy'
-            )->count(),
-            'active' => $existingCooperatives->filter(
-                fn ($item) => $statusCategory($item->cooperativeStatus->name ?? null) === 'active'
-            )->count(),
-            'inactive' => $existingCooperatives->filter(
-                fn ($item) => $statusCategory($item->cooperativeStatus->name ?? null) === 'inactive'
-            )->count(),
         ];
+
+        $existingCooperativesByStatus = $existingCooperatives->countBy('cooperative_status_id');
+        $existingCooperativeStatusStats = CooperativeStatus::query()
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->map(fn ($status) => [
+                'name' => $status->name,
+                'count' => $existingCooperativesByStatus->get($status->id, 0),
+            ])
+            ->values();
 
         $businessActivityStats = $existingCooperatives
             ->groupBy(fn ($item) => $item->businessActivity->name ?? 'Belum diisi')
@@ -128,6 +118,7 @@ class HomeController extends Controller
             'existingCooperativePoints',
             'cooperationStats',
             'existingCooperativeStats',
+            'existingCooperativeStatusStats',
             'businessActivityStats',
             'villages',
             'districts'
