@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Cooperation extends Model
@@ -26,6 +27,11 @@ class Cooperation extends Model
     public function images(): HasMany
     {
         return $this->hasMany(CooperationImage::class);
+    }
+
+    public function contactManagement(): HasOne
+    {
+        return $this->hasOne(ContactManagement::class, 'cooperation_id');
     }
 
     public function formTwo()

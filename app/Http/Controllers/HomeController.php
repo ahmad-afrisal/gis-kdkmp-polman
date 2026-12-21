@@ -21,6 +21,7 @@ class HomeController extends Controller
             'village:id,name,district_id',
             'village.district:id,name',
             'formTen:id,cooperation_id,initial_membership,addition_of_members',
+            'contactManagement:id,cooperation_id,leader_name',
         ])->get();
 
         $existingCooperatives = ExistingCooperative::with([
@@ -38,7 +39,7 @@ class HomeController extends Controller
             'address' => $cooperation->full_address,
             'village' => $cooperation->village->name ?? null,
             'district' => $cooperation->village->district->name ?? null,
-            'leader' => $cooperation->leader_name,
+            'leader' => $cooperation->contactManagement->leader_name ?? null,
             'subdomain' => $cooperation->subdomain,
             'statusVerval' => $cooperation->status_verval ? 'YA' : 'BELUM',
             'members' => $cooperation->formTen
@@ -53,6 +54,8 @@ class HomeController extends Controller
         ])->values();
 
         $existingCooperativePoints = $existingCooperatives->map(fn ($cooperative) => [
+            'id' => $cooperative->id,
+            'profileUrl' => route('existing-cooperatives.profile', $cooperative),
             'name' => $cooperative->name,
             'latitude' => $cooperative->latitude,
             'longitude' => $cooperative->longitude,
@@ -125,6 +128,19 @@ class HomeController extends Controller
             'villages',
             'districts'
         ));
+    }
+
+    public function existingCooperativeProfile(ExistingCooperative $existingCooperative)
+    {
+        $existingCooperative->load([
+            'images',
+            'village:id,name,district_id',
+            'district:id,name',
+            'cooperativeStatus:id,name',
+            'businessActivity:id,name',
+        ]);
+
+        return view('existing-cooperative.profile', compact('existingCooperative'));
     }
 
     public function filter(Request $request)

@@ -199,7 +199,8 @@
                     }
 
                     try {
-                        const url = new URL(subdomain.trim());
+                        const value = subdomain.trim();
+                        const url = new URL(value.includes('://') ? value : `https://${value}`);
                         return url.protocol === 'http:' || url.protocol === 'https:' ?
                             url.href :
                             null;
@@ -699,17 +700,27 @@
 
                             card.append(statusVervalLabel, statusVerval);
 
-                            const profileUrl = getProfileUrl(cooperative.subdomain);
-                            if (profileUrl) {
-                                const profileLink = document.createElement('a');
-                                profileLink.href = profileUrl;
+                        }
+
+                        const profileUrl = cooperative.type === 'Koperasi Existing' ?
+                            cooperative.profileUrl :
+                            getProfileUrl(cooperative.subdomain);
+                        if (profileUrl) {
+                            const profileLink = document.createElement('a');
+                            profileLink.href = profileUrl;
+                            profileLink.className =
+                                'mt-auto inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white transition hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2';
+                            profileLink.textContent = 'Lihat Profil Koperasi';
+                            if (cooperative.type === 'Koperasi Merah Putih') {
                                 profileLink.target = '_blank';
                                 profileLink.rel = 'noopener noreferrer';
-                                profileLink.className =
-                                    'mt-3 inline-flex text-xs font-semibold text-green-700 hover:underline';
-                                profileLink.textContent = 'Lihat Profil Koperasi';
-                                card.appendChild(profileLink);
                             }
+
+                            const arrow = document.createElement('span');
+                            arrow.setAttribute('aria-hidden', 'true');
+                            arrow.textContent = '↗';
+                            profileLink.appendChild(arrow);
+                            card.appendChild(profileLink);
                         }
 
                         cooperativeCardsTrack.appendChild(card);
