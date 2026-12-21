@@ -100,6 +100,14 @@ class ExistingCooperativeProfileTest extends TestCase
             'postal_code' => '91311',
             'number_of_members' => 25,
             'chairperson_name' => 'Siti Aminah',
+            'latitude' => -3.4,
+            'longitude' => 119.3,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('existing_cooperative_images')->insert([
+            'existing_cooperative_id' => 1,
+            'path' => 'existing-cooperatives/1/images/koperasi.jpg',
             'created_at' => now(),
             'updated_at' => now(),
         ]);
@@ -109,6 +117,11 @@ class ExistingCooperativeProfileTest extends TestCase
             ->assertSee('Koperasi Sejahtera')
             ->assertSee('Siti Aminah')
             ->assertSee('Perdagangan')
+            ->assertSee('Lokasi koperasi di peta')
+            ->assertSee('output=embed', false)
+            ->assertSee('-3.4%2C119.3', false)
+            ->assertSee('Foto-foto koperasi')
+            ->assertSee('storage/existing-cooperatives/1/images/koperasi.jpg', false)
             ->assertDontSee('PRIVATE-NIK');
     }
 }

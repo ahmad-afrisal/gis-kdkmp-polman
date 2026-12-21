@@ -5,7 +5,17 @@
         $location = collect([$cooperative->village->name ?? null, $cooperative->district->name ?? null])
             ->filter()
             ->implode(', ');
-        $hasCoordinates = is_numeric($cooperative->latitude) && is_numeric($cooperative->longitude);
+        $hasCoordinates = is_numeric($cooperative->latitude)
+            && is_numeric($cooperative->longitude)
+            && $cooperative->latitude >= -90
+            && $cooperative->latitude <= 90
+            && $cooperative->longitude >= -180
+            && $cooperative->longitude <= 180;
+        $mapQuery = $hasCoordinates
+            ? $cooperative->latitude . ',' . $cooperative->longitude
+            : collect([$cooperative->name, $cooperative->address, $location, 'Polewali Mandar'])
+                ->filter()
+                ->implode(', ');
     @endphp
 
     <main class="min-h-screen bg-slate-50 pb-16">
@@ -47,13 +57,11 @@
                                 Hubungi koperasi <span aria-hidden="true">&rarr;</span>
                             </a>
                         @endif
-                        @if ($hasCoordinates)
-                            <a href="https://www.google.com/maps/search/?api=1&query={{ urlencode($cooperative->latitude . ',' . $cooperative->longitude) }}"
-                                target="_blank" rel="noopener noreferrer"
-                                class="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/20">
-                                Lihat lokasi <span aria-hidden="true">↗</span>
-                            </a>
-                        @endif
+                        <a href="https://www.google.com/maps/search/?api=1&query={{ urlencode($mapQuery) }}"
+                            target="_blank" rel="noopener noreferrer"
+                            class="inline-flex items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 py-3 text-sm font-bold text-white transition hover:bg-white/20">
+                            Lihat lokasi <span aria-hidden="true">↗</span>
+                        </a>
                     </div>
                 </div>
 
@@ -133,7 +141,7 @@
                 <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-lg shadow-slate-900/5 sm:p-8"
                     aria-labelledby="contact-heading">
                     <p class="text-xs font-extrabold uppercase tracking-[0.16em] text-emerald-700">Kunjungi kami</p>
-                    <h2 id="contact-heading" class="mt-2 text-xl font-black text-slate-900">Lokasi & kontak</h2>
+                    <h2 id="contact-heading" class="mt-2 text-xl font-black text-slate-900">Alamat & kontak</h2>
                     <p class="mt-4 leading-6 text-slate-600">{{ $cooperative->address ?: 'Alamat belum diisi' }}</p>
                     @if ($location)
                         <p class="mt-2 text-sm font-semibold text-slate-500">{{ $location }}</p>
@@ -182,22 +190,54 @@
             </aside>
         </div>
 
-        @if ($cooperative->images->isNotEmpty())
-            <section class="mx-auto mt-8 max-w-7xl px-4 sm:px-6 lg:px-8" aria-labelledby="gallery-heading">
-                <div class="mb-5">
-                    <p class="text-xs font-extrabold uppercase tracking-[0.16em] text-emerald-700">Dokumentasi</p>
-                    <h2 id="gallery-heading" class="mt-2 text-2xl font-black text-slate-900">Galeri koperasi</h2>
-                </div>
+        <section class="mx-auto mt-8 max-w-7xl px-4 sm:px-6 lg:px-8" aria-labelledby="map-heading">
+            <div class="mb-5">
+                <p class="text-xs font-extrabold uppercase tracking-[0.16em] text-emerald-700">Temukan lokasi</p>
+                <h2 id="map-heading" class="mt-2 text-2xl font-black text-slate-900">Lokasi koperasi di peta</h2>
+                <p class="mt-1 text-sm text-slate-600">
+                    {{ $hasCoordinates ? 'Peta menggunakan titik koordinat koperasi.' : 'Peta menampilkan pencarian berdasarkan alamat koperasi.' }}
+                </p>
+            </div>
+            <div class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-lg shadow-slate-900/5">
+                <iframe
+                    src="https://maps.google.com/maps?q={{ urlencode($mapQuery) }}&amp;output=embed"
+                    title="Peta lokasi {{ $cooperative->name }}"
+                    class="h-[320px] w-full sm:h-[420px]"
+                    loading="lazy"
+                    referrerpolicy="no-referrer-when-downgrade"
+                    allowfullscreen>
+                </iframe>
+            </div>
+        </section>
+
+        <section class="mx-auto mt-10 max-w-7xl px-4 sm:px-6 lg:px-8" aria-labelledby="gallery-heading">
+            <div class="mb-5">
+                <p class="text-xs font-extrabold uppercase tracking-[0.16em] text-emerald-700">Dokumentasi</p>
+                <h2 id="gallery-heading" class="mt-2 text-2xl font-black text-slate-900">Foto-foto koperasi</h2>
+                <p class="mt-1 text-sm text-slate-600">Lihat dokumentasi kegiatan dan fasilitas koperasi.</p>
+            </div>
+            @if ($cooperative->images->isNotEmpty())
                 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach ($cooperative->images as $image)
                         <figure class="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                            <img src="{{ asset('storage/' . $image->path) }}"
-                                alt="Dokumentasi {{ $cooperative->name }}" loading="lazy"
-                                class="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105">
+                            <a href="{{ asset('storage/' . $image->path) }}" target="_blank" rel="noopener noreferrer"
+                                aria-label="Buka foto {{ $loop->iteration }} koperasi {{ $cooperative->name }}">
+                                <img src="{{ asset('storage/' . $image->path) }}"
+                                    alt="Foto {{ $loop->iteration }} {{ $cooperative->name }}" loading="lazy"
+                                    class="aspect-[4/3] w-full object-cover transition duration-500 group-hover:scale-105">
+                            </a>
+                            <figcaption class="px-4 py-3 text-sm font-semibold text-slate-600">
+                                Dokumentasi {{ $loop->iteration }}
+                            </figcaption>
                         </figure>
                     @endforeach
                 </div>
-            </section>
-        @endif
+            @else
+                <div class="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">
+                    <p class="font-semibold text-slate-700">Foto koperasi belum tersedia.</p>
+                    <p class="mt-1 text-sm text-slate-500">Dokumentasi akan tampil di sini setelah diunggah.</p>
+                </div>
+            @endif
+        </section>
     </main>
 </x-guest-layout>
