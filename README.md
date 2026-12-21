@@ -7,6 +7,12 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Role-based access control
+
+Role and user management are available from the **Administrasi** section of the sidebar to users with the protected `admin` role. Admins can create roles, assign per-module **Lihat**, **Tambah**, **Ubah**, and **Hapus** permissions, and create user accounts with a role. The `admin` role cannot be edited or deleted, and public self-registration is disabled.
+
+Permissions are enforced on authenticated routes as well as in the sidebar. On an existing installation, run `php artisan db:seed --class=RolePermissionSeeder` to synchronize the permission catalog and protected admin role.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:

@@ -24,6 +24,8 @@ use App\Http\Controllers\PolygonController;
 use App\Http\Controllers\ProblemController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RecordFormSevenController;
+use App\Http\Controllers\RoleController;
+use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\VillageController;
 use App\Http\Controllers\WeeklyReportController;
 use Illuminate\Support\Facades\Route;
@@ -42,10 +44,13 @@ Route::get('/map/filter', [HomeController::class, 'filter'])->name('map.filter')
 Route::get('/koperasi-existing/{existingCooperative}', [HomeController::class, 'existingCooperativeProfile'])
     ->name('existing-cooperatives.profile');
 
+Route::middleware('auth')->get('/access-denied', function () {
+    return view('access.denied');
+})->name('access.denied');
 
 
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'route.permission'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/2026', [DashboardController::class, 'dashboard2026'])->name('dashboard.2026');
     Route::get('/dashboard/2026/form-eight', [DashboardController::class, 'formEight'])->name('dashboard.form-eight');
@@ -64,6 +69,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+
+    Route::middleware('role:admin')->group(function () {
+        Route::resource('roles', RoleController::class)->except(['show']);
+        Route::resource('users', UserManagementController::class)->except(['show']);
+    });
 
     Route::resource('districts', DistrictController::class);
 
