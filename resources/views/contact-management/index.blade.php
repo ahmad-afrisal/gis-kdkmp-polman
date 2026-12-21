@@ -29,43 +29,83 @@
                         },
                         {
                             data: 'leader_name',
-                            name: 'leader_name'
+                            name: 'leader_name',
+                            defaultContent: ''
                         },
                         {
                             data: 'leader_phone_number',
-                            name: 'leader_phone_number'
+                            name: 'leader_phone_number',
+                            defaultContent: ''
                         },
                         {
                             data: 'name_of_deputy_member',
-                            name: 'name_of_deputy_member'
+                            name: 'name_of_deputy_member',
+                            defaultContent: ''
                         },
                         {
                             data: 'deputy_member_phone_number',
-                            name: 'deputy_member_phone_number'
+                            name: 'deputy_member_phone_number',
+                            defaultContent: ''
                         },
                         {
                             data: 'name_of_deputy_business',
-                            name: 'name_of_deputy_business'
+                            name: 'name_of_deputy_business',
+                            defaultContent: ''
                         },
                         {
                             data: 'deputy_business_phone_number',
-                            name: 'deputy_business_phone_number'
+                            name: 'deputy_business_phone_number',
+                            defaultContent: ''
                         },
                         {
                             data: 'name_of_secretary',
-                            name: 'name_of_secretary'
+                            name: 'name_of_secretary',
+                            defaultContent: ''
                         },
                         {
                             data: 'secretary_phone_number',
-                            name: 'secretary_phone_number'
+                            name: 'secretary_phone_number',
+                            defaultContent: ''
                         },
                         {
                             data: 'name_of_treasurer',
-                            name: 'name_of_treasurer'
+                            name: 'name_of_treasurer',
+                            defaultContent: ''
                         },
                         {
                             data: 'treasurer_phone_number',
-                            name: 'treasurer_phone_number'
+                            name: 'treasurer_phone_number',
+                            defaultContent: ''
+                        },
+                        {
+                            data: 'head_supervisory_board_name',
+                            name: 'head_supervisory_board_name',
+                            defaultContent: ''
+                        },
+                        {
+                            data: 'head_supervisory_board_phone_number',
+                            name: 'head_supervisory_board_phone_number',
+                            defaultContent: ''
+                        },
+                        {
+                            data: 'member_supervisory_board_i_name',
+                            name: 'member_supervisory_board_i_name',
+                            defaultContent: ''
+                        },
+                        {
+                            data: 'member_supervisory_board_i_phone_number',
+                            name: 'member_supervisory_board_i_phone_number',
+                            defaultContent: ''
+                        },
+                        {
+                            data: 'member_supervisory_board_ii_name',
+                            name: 'member_supervisory_board_ii_name',
+                            defaultContent: ''
+                        },
+                        {
+                            data: 'member_supervisory_board_ii_phone_number',
+                            name: 'member_supervisory_board_ii_phone_number',
+                            defaultContent: ''
                         },
                         {
                             data: 'action',
@@ -122,6 +162,12 @@
                                     <th>Nomor Sekretaris</th>
                                     <th>Bendahara</th>
                                     <th>Nomor Bendahara</th>
+                                    <th>Ketua Pengawas</th>
+                                    <th>Nomor Ketua Pengawas</th>
+                                    <th>Anggota Pengawas I</th>
+                                    <th>Nomor Anggota Pengawas I</th>
+                                    <th>Anggota Pengawas II</th>
+                                    <th>Nomor Anggota Pengawas II</th>
                                     <th>Aksi</th>
                                 </tr>
                             </thead>

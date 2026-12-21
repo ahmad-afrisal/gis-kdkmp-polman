@@ -45,7 +45,10 @@ class ContactManagementController extends Controller
      */
     public function create()
     {
-        $cooperations = Cooperation::pluck('name', 'id');
+        $cooperations = Cooperation::whereNotIn(
+            'id',
+            ContactManagement::select('cooperation_id')
+        )->pluck('name', 'id');
 
         return view(
             'contact-management.create',
