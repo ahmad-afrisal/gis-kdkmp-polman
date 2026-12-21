@@ -10,6 +10,7 @@ use App\Http\Controllers\ContactManagementController;
 use App\Http\Controllers\CooperationController;
 use App\Http\Controllers\CooperationImageController;
 use App\Http\Controllers\CooperativeStatusController;
+use App\Http\Controllers\CooperativeReferenceValueController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DistrictController;
 use App\Http\Controllers\DocumentationPmoController;
@@ -200,6 +201,8 @@ Route::middleware('auth')->group(function () {
 
     Route::resource('business-activities', BusinessActivityController::class);
     Route::resource('cooperative-statuses', CooperativeStatusController::class);
+    Route::resource('cooperative-reference-values', CooperativeReferenceValueController::class)
+        ->except(['show']);
     Route::get('/existing-cooperatives/template', [ExistingCooperativeController::class, 'downloadTemplate'])
         ->name('existing-cooperatives.template');
     Route::post('/existing-cooperatives/import', [ExistingCooperativeController::class, 'importExcel'])

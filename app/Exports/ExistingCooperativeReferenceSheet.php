@@ -4,6 +4,7 @@ namespace App\Exports;
 
 use App\Models\BusinessActivity;
 use App\Models\CooperativeStatus;
+use App\Models\CooperativeReferenceValue;
 use App\Models\District;
 use App\Models\Village;
 use Illuminate\Support\Collection;
@@ -16,6 +17,15 @@ class ExistingCooperativeReferenceSheet implements FromCollection, WithHeadings,
     public function collection(): Collection
     {
         $references = collect();
+
+        foreach (CooperativeReferenceValue::orderBy('category')->orderBy('name')->get() as $value) {
+            $references->push([
+                CooperativeReferenceValue::CATEGORIES[$value->category] ?? $value->category,
+                $value->id,
+                $value->name,
+                null,
+            ]);
+        }
 
         foreach (CooperativeStatus::orderBy('name')->get() as $status) {
             $references->push(['Status Koperasi', $status->id, $status->name, null]);

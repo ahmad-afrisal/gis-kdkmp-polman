@@ -8,10 +8,10 @@
 
     <nav class="flex-1 overflow-y-auto sidebar-scroll">
         <ul class="py-4">
-            <li x-data="{ open: {{ request()->routeIs('cooperative-statuses.*', 'business-activities.*', 'districts.*', 'villages.*') ? 'true' : 'false' }} }">
+            <li x-data="{ open: {{ request()->routeIs('cooperative-statuses.*', 'business-activities.*', 'cooperative-reference-values.*', 'districts.*', 'villages.*') ? 'true' : 'false' }} }">
                 <button @click="open = !open"
                     class="w-full flex items-center justify-between px-6 py-3 transition focus:outline-none
-                {{ request()->routeIs('cooperative-statuses.*', 'business-activities.*', 'districts.*', 'villages.*') ? 'bg-green-700 text-white' : 'hover:bg-green-700 text-green-100' }}">
+                {{ request()->routeIs('cooperative-statuses.*', 'business-activities.*', 'cooperative-reference-values.*', 'districts.*', 'villages.*') ? 'bg-green-700 text-white' : 'hover:bg-green-700 text-green-100' }}">
                     <div class="flex items-center">
                         <i data-lucide="layout-dashboard" class="w-4 h-4 mr-3"></i>
                         <span class="font-medium">Dashboard</span>
@@ -117,6 +117,14 @@
                             class="flex items-center pl-14 py-2.5 text-sm transition hover:text-white
                 {{ request()->routeIs('business-activities.index') ? 'text-white font-bold bg-green-900/30' : 'text-green-200' }}">
                             <i data-lucide="calendar" class="w-3 h-3 mr-2"></i> Kegiatan Usaha
+                        </a>
+                    </li>
+
+                    <li>
+                        <a href="{{ route('cooperative-reference-values.index') }}"
+                            class="flex items-center pl-14 py-2.5 text-sm transition hover:text-white
+                {{ request()->routeIs('cooperative-reference-values.*') ? 'text-white font-bold bg-green-900/30' : 'text-green-200' }}">
+                            <i data-lucide="list-checks" class="w-3 h-3 mr-2"></i> Referensi Koperasi
                         </a>
                     </li>
 

@@ -36,8 +36,16 @@
                             width: '10%'
                         },
                         {
+                            data: 'district',
+                            name: 'district'
+                        },
+                        {
                             data: 'name',
                             name: 'name'
+                        },
+                        {
+                            data: 'type',
+                            name: 'type'
                         },
                         {
                             data: 'action',
@@ -128,7 +136,9 @@
                             <thead>
                                 <tr>
                                     <th>ID</th>
-                                    <th>Nama</th>
+                                    <th>Kecamatan</th>
+                                    <th>Desa /Kelurahan</th>
+                                    <th>Tipe</th>
                                     <th>Aksi</th>
                                 </tr>
                             </thead>

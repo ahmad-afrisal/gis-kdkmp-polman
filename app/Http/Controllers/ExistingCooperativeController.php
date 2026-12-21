@@ -8,6 +8,7 @@ use App\Http\Requests\ExistingCooperativeUpdateRequest;
 use App\Imports\ExistingCooperativeImport;
 use App\Models\BusinessActivity;
 use App\Models\CooperativeStatus;
+use App\Models\CooperativeReferenceValue;
 use App\Models\District;
 use App\Models\ExistingCooperative;
 use App\Models\Village;
@@ -26,10 +27,15 @@ class ExistingCooperativeController extends Controller
     public function index()
     {
         if (request()->ajax()) {
-            $query = ExistingCooperative::with('village');
+            $query = ExistingCooperative::with(['district:id,name', 'village:id,name']);
+
+            if (request()->filled('district_id')) {
+                $query->where('district_id', request('district_id'));
+            }
 
             return DataTables::of($query)
-                ->addColumn('village', fn ($item) => $item->village->name)
+                ->addColumn('village', fn ($item) => $item->village->name ?? '-')
+                ->addColumn('district', fn ($item) => $item->district->name ?? '-')
                 ->addColumn('action', function ($item) {
                     return '
                     <a href="' . route('existing-cooperatives.images.index', $item->id) . '"
@@ -53,7 +59,70 @@ class ExistingCooperativeController extends Controller
                 ->make(true);
         }
 
-        return view('existing-cooperative.index');
+        $districtStats = DB::table('existing_cooperatives as cooperatives')
+            ->leftJoin('districts', 'districts.id', '=', 'cooperatives.district_id')
+            ->whereNull('cooperatives.deleted_at')
+            ->select('cooperatives.district_id')
+            ->selectRaw("COALESCE(districts.name, 'Belum ditentukan') as district_name")
+            ->selectRaw('COUNT(cooperatives.id) as cooperative_count')
+            ->selectRaw('COALESCE(SUM(cooperatives.number_of_members), 0) as member_count')
+            ->selectRaw('SUM(CASE WHEN cooperatives.latitude IS NOT NULL AND cooperatives.longitude IS NOT NULL THEN 1 ELSE 0 END) as mapped_count')
+            ->groupBy('cooperatives.district_id', 'districts.name')
+            ->orderByDesc('cooperative_count')
+            ->get()
+            ->map(fn ($item) => [
+                'district_id' => $item->district_id,
+                'district_name' => $item->district_name,
+                'cooperative_count' => (int) $item->cooperative_count,
+                'member_count' => (int) $item->member_count,
+                'mapped_count' => (int) $item->mapped_count,
+            ]);
+
+        $breakdowns = [
+            'type_of_cooperative' => [
+                'label' => 'Jenis Koperasi',
+                'items' => $this->getBreakdown('type_of_cooperative'),
+            ],
+            'form_of_cooperative' => [
+                'label' => 'Bentuk Koperasi',
+                'items' => $this->getBreakdown('form_of_cooperative'),
+            ],
+            'management_model' => [
+                'label' => 'Model Pengelolaan',
+                'items' => $this->getBreakdown('management_model'),
+            ],
+            'cooperative_group' => [
+                'label' => 'Kelompok Koperasi',
+                'items' => $this->getBreakdown('cooperative_group'),
+            ],
+        ];
+
+        return view('existing-cooperative.index', [
+            'totalCooperatives' => ExistingCooperative::count(),
+            'totalMembers' => (int) ExistingCooperative::sum('number_of_members'),
+            'mappedCooperatives' => ExistingCooperative::whereNotNull('latitude')
+                ->whereNotNull('longitude')
+                ->count(),
+            'districtStats' => $districtStats,
+            'breakdowns' => $breakdowns,
+        ]);
+    }
+
+    private function getBreakdown(string $column): array
+    {
+        return DB::table('existing_cooperatives')
+            ->whereNull('deleted_at')
+            ->select($column)
+            ->selectRaw('COUNT(*) as total')
+            ->groupBy($column)
+            ->orderByDesc('total')
+            ->orderBy($column)
+            ->get()
+            ->map(fn ($item) => [
+                'label' => $item->{$column} ?: 'Belum diisi',
+                'count' => (int) $item->total,
+            ])
+            ->all();
     }
 
     public function downloadTemplate()
@@ -92,12 +161,12 @@ class ExistingCooperativeController extends Controller
             'nik' => 'nik',
             'nama_koperasi' => 'name',
             'nomor_badan_hukum' => 'legal_entity_number',
-            'bentuk_koperasi' => 'form_of_cooperative',
-            'jenis_koperasi' => 'type_of_cooperative',
-            'model_pengelolaan' => 'management_model',
+            'bentuk_koperasi_id' => 'form_of_cooperative_id',
+            'jenis_koperasi_id' => 'type_of_cooperative_id',
+            'model_pengelolaan_id' => 'management_model_id',
             'status_koperasi_id' => 'cooperative_status_id',
             'kegiatan_usaha_id' => 'business_activity_id',
-            'kelompok_koperasi' => 'cooperative_group',
+            'kelompok_koperasi_id' => 'cooperative_group_id',
             'kecamatan_id' => 'district_id',
             'desa_kelurahan_id' => 'village_id',
             'alamat' => 'address',
@@ -116,14 +185,28 @@ class ExistingCooperativeController extends Controller
             'nama_anggota_pengawas_i' => 'member_supervisory_board_i_name',
             'nama_anggota_pengawas_ii' => 'member_supervisory_board_ii_name',
         ];
+        $masterFields = [
+            'form_of_cooperative_id' => [
+                'column' => 'form_of_cooperative',
+                'category' => 'form_of_cooperative',
+            ],
+            'type_of_cooperative_id' => [
+                'column' => 'type_of_cooperative',
+                'category' => 'type_of_cooperative',
+            ],
+            'management_model_id' => [
+                'column' => 'management_model',
+                'category' => 'management_model',
+            ],
+            'cooperative_group_id' => [
+                'column' => 'cooperative_group',
+                'category' => 'cooperative_group',
+            ],
+        ];
         $textFields = [
             'nik',
             'name',
             'legal_entity_number',
-            'form_of_cooperative',
-            'type_of_cooperative',
-            'management_model',
-            'cooperative_group',
             'address',
             'latitude',
             'longitude',
@@ -143,12 +226,12 @@ class ExistingCooperativeController extends Controller
             'nik' => 'NIK',
             'name' => 'nama koperasi',
             'legal_entity_number' => 'nomor badan hukum',
-            'form_of_cooperative' => 'bentuk koperasi',
-            'type_of_cooperative' => 'jenis koperasi',
-            'management_model' => 'model pengelolaan',
+            'form_of_cooperative_id' => 'ID bentuk koperasi',
+            'type_of_cooperative_id' => 'ID jenis koperasi',
+            'management_model_id' => 'ID model pengelolaan',
             'cooperative_status_id' => 'ID status koperasi',
             'business_activity_id' => 'ID kegiatan usaha',
-            'cooperative_group' => 'kelompok koperasi',
+            'cooperative_group_id' => 'ID kelompok koperasi',
             'district_id' => 'ID kecamatan',
             'village_id' => 'ID desa/kelurahan',
             'address' => 'alamat',
@@ -167,7 +250,17 @@ class ExistingCooperativeController extends Controller
             'member_supervisory_board_i_name' => 'nama anggota pengawas I',
             'member_supervisory_board_ii_name' => 'nama anggota pengawas II',
         ];
-        $idFields = ['cooperative_status_id', 'business_activity_id', 'district_id', 'village_id'];
+        $idFields = [
+            ...array_keys($masterFields),
+            'cooperative_status_id',
+            'business_activity_id',
+            'district_id',
+            'village_id',
+        ];
+        $masterNamesById = CooperativeReferenceValue::whereIn(
+            'category',
+            array_column($masterFields, 'category')
+        )->pluck('name', 'id');
         $records = [];
         $errors = [];
         $seenUniqueValues = ['nik' => [], 'legal_entity_number' => []];
@@ -203,12 +296,28 @@ class ExistingCooperativeController extends Controller
                     'nik' => ['required', 'string', 'max:255', 'unique:existing_cooperatives,nik'],
                     'name' => ['required', 'string', 'max:255'],
                     'legal_entity_number' => ['required', 'string', 'max:255', 'unique:existing_cooperatives,legal_entity_number'],
-                    'form_of_cooperative' => ['required', Rule::in(['Primer', 'Sekunder'])],
-                    'type_of_cooperative' => ['required', 'string', 'max:255'],
-                    'management_model' => ['required', Rule::in(['Konvensional', 'Syariah'])],
+                    'form_of_cooperative_id' => [
+                        'required',
+                        'integer',
+                        Rule::exists('cooperative_reference_values', 'id')->where('category', 'form_of_cooperative'),
+                    ],
+                    'type_of_cooperative_id' => [
+                        'required',
+                        'integer',
+                        Rule::exists('cooperative_reference_values', 'id')->where('category', 'type_of_cooperative'),
+                    ],
+                    'management_model_id' => [
+                        'required',
+                        'integer',
+                        Rule::exists('cooperative_reference_values', 'id')->where('category', 'management_model'),
+                    ],
                     'cooperative_status_id' => ['required', 'integer', 'exists:cooperative_statuses,id'],
                     'business_activity_id' => ['required', 'integer', 'exists:business_activities,id'],
-                    'cooperative_group' => ['required', 'string', 'max:255'],
+                    'cooperative_group_id' => [
+                        'required',
+                        'integer',
+                        Rule::exists('cooperative_reference_values', 'id')->where('category', 'cooperative_group'),
+                    ],
                     'district_id' => ['required', 'integer', 'exists:districts,id'],
                     'village_id' => [
                         'required',
@@ -237,7 +346,7 @@ class ExistingCooperativeController extends Controller
                     'max' => 'Kolom :attribute maksimal :max karakter.',
                     'unique' => 'Nilai :attribute sudah digunakan.',
                     'in' => 'Nilai :attribute tidak sesuai pilihan.',
-                    'exists' => 'ID :attribute tidak ditemukan pada sheet Referensi.',
+                    'exists' => 'Nilai :attribute tidak ditemukan pada sheet Referensi.',
                     'integer' => 'Kolom :attribute harus berupa angka bulat.',
                     'email' => 'Format :attribute tidak valid.',
                     'min' => 'Kolom :attribute minimal :min.',
@@ -272,6 +381,23 @@ class ExistingCooperativeController extends Controller
                 continue;
             }
 
+            $masterValuesResolved = true;
+            foreach ($masterFields as $idField => $masterField) {
+                $name = $masterNamesById->get($attributes[$idField]);
+                if ($name === null) {
+                    $errors[] = "Baris {$rowNumber}: ID {$validationAttributes[$idField]} tidak ditemukan pada sheet Referensi.";
+                    $masterValuesResolved = false;
+                    break;
+                }
+
+                $attributes[$masterField['column']] = $name;
+                unset($attributes[$idField]);
+            }
+
+            if (!$masterValuesResolved) {
+                continue;
+            }
+
             $records[] = $attributes;
         }
 
@@ -300,6 +426,10 @@ class ExistingCooperativeController extends Controller
         return view('existing-cooperative.create', [
             'cooperativeStatuses' => CooperativeStatus::pluck('name', 'id'),
             'businessActivities' => BusinessActivity::pluck('name', 'id'),
+            'formOfCooperatives' => $this->referenceValues('form_of_cooperative'),
+            'typesOfCooperative' => $this->referenceValues('type_of_cooperative'),
+            'managementModels' => $this->referenceValues('management_model'),
+            'cooperativeGroups' => $this->referenceValues('cooperative_group'),
             'districts' => District::pluck('name', 'id'),
             'villages' => collect(),
         ]);
@@ -335,6 +465,10 @@ class ExistingCooperativeController extends Controller
             'data' => $data,
             'cooperativeStatuses' => CooperativeStatus::pluck('name', 'id'),
             'businessActivities' => BusinessActivity::pluck('name', 'id'),
+            'formOfCooperatives' => $this->referenceValues('form_of_cooperative'),
+            'typesOfCooperative' => $this->referenceValues('type_of_cooperative'),
+            'managementModels' => $this->referenceValues('management_model'),
+            'cooperativeGroups' => $this->referenceValues('cooperative_group'),
             'districts' => District::pluck('name', 'id'),
             'villages' => collect(),
         ]);
@@ -371,5 +505,12 @@ class ExistingCooperativeController extends Controller
             ->pluck('name', 'id');
 
         return response()->json($villages);
+    }
+
+    private function referenceValues(string $category)
+    {
+        return CooperativeReferenceValue::where('category', $category)
+            ->orderBy('name')
+            ->pluck('name', 'name');
     }
 }

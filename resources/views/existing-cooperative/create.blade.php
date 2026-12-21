@@ -260,31 +260,38 @@
                                     <label class="form-label">Bentuk Koperasi *</label>
                                     <select name="form_of_cooperative" class="form-input" required>
                                         <option value="">Pilih Bentuk Koperasi</option>
-                                        <option value="Primer"
-                                            {{ old('form_of_cooperative', $data->form_of_cooperative ?? '') == 'Primer' ? 'selected' : '' }}>Primer
-                                        </option>
-                                        <option value="Sekunder"
-                                            {{ old('form_of_cooperative', $data->form_of_cooperative ?? '') == 'Sekunder' ? 'selected' : '' }}>Sekunder
-                                        </option>
+                                        @foreach ($formOfCooperatives as $value => $label)
+                                            <option value="{{ $value }}"
+                                                {{ old('form_of_cooperative', $data->form_of_cooperative ?? '') == $value ? 'selected' : '' }}>
+                                                {{ $label }}
+                                            </option>
+                                        @endforeach
                                     </select>
                                 </div>
 
                                 <div>
                                     <label class="form-label">Jenis Koperasi *</label>
-                                    <input type="text" name="type_of_cooperative"
-                                        value="{{ old('type_of_cooperative', $data->type_of_cooperative ?? '') }}" class="form-input" required>
+                                    <select name="type_of_cooperative" class="form-input" required>
+                                        <option value="">Pilih Jenis Koperasi</option>
+                                        @foreach ($typesOfCooperative as $value => $label)
+                                            <option value="{{ $value }}"
+                                                {{ old('type_of_cooperative', $data->type_of_cooperative ?? '') == $value ? 'selected' : '' }}>
+                                                {{ $label }}
+                                            </option>
+                                        @endforeach
+                                    </select>
                                 </div>
 
                                 <div>
                                     <label class="form-label">Model Pengelolaan *</label>
                                     <select name="management_model" class="form-input" required>
                                         <option value="">Pilih Model Pengelolaan</option>
-                                        <option value="Konvensional"
-                                            {{ old('management_model', $data->management_model ?? '') == 'Konvensional' ? 'selected' : '' }}>
-                                            Konvensional</option>
-                                        <option value="Syariah"
-                                            {{ old('management_model', $data->management_model ?? '') == 'Syariah' ? 'selected' : '' }}>Syariah
-                                        </option>
+                                        @foreach ($managementModels as $value => $label)
+                                            <option value="{{ $value }}"
+                                                {{ old('management_model', $data->management_model ?? '') == $value ? 'selected' : '' }}>
+                                                {{ $label }}
+                                            </option>
+                                        @endforeach
                                     </select>
                                 </div>
 
@@ -316,8 +323,15 @@
 
                                 <div>
                                     <label class="form-label">Kelompok Koperasi *</label>
-                                    <input type="text" name="cooperative_group"
-                                        value="{{ old('cooperative_group', $data->cooperative_group ?? '') }}" class="form-input" required>
+                                    <select name="cooperative_group" class="form-input" required>
+                                        <option value="">Pilih Kelompok Koperasi</option>
+                                        @foreach ($cooperativeGroups as $value => $label)
+                                            <option value="{{ $value }}"
+                                                {{ old('cooperative_group', $data->cooperative_group ?? '') == $value ? 'selected' : '' }}>
+                                                {{ $label }}
+                                            </option>
+                                        @endforeach
+                                    </select>
                                 </div>
                             </div>
                         </section>

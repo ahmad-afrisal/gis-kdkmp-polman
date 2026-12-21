@@ -14,9 +14,10 @@ class VillageController extends Controller
     public function index()
     {
         if (request()->ajax()) {
-            $query = Village::query(); // ambil data farmer + user
+            $query = Village::with('district:id,name');
 
             return DataTables::of($query)
+                ->addColumn('district', fn($item) => $item->district->name ?? '-')
                 ->addColumn('action', function ($item) {
                     return '
                     <a href="' . route('villages.edit', $item->id) . '" 

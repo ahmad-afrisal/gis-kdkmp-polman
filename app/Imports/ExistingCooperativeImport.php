@@ -3,20 +3,26 @@
 namespace App\Imports;
 
 use Illuminate\Support\Collection;
-use Maatwebsite\Excel\Concerns\ToCollection;
-use Maatwebsite\Excel\Concerns\WithHeadingRow;
+use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
-class ExistingCooperativeImport implements ToCollection, WithHeadingRow
+class ExistingCooperativeImport implements WithMultipleSheets
 {
-    private ?Collection $importedRows = null;
+    private ExistingCooperativeDataSheetImport $dataSheet;
 
-    public function collection(Collection $rows): void
+    public function __construct()
     {
-        $this->importedRows = $rows;
+        $this->dataSheet = new ExistingCooperativeDataSheetImport();
+    }
+
+    public function sheets(): array
+    {
+        return [
+            'Data Koperasi' => $this->dataSheet,
+        ];
     }
 
     public function rows(): Collection
     {
-        return $this->importedRows ?? collect();
+        return $this->dataSheet->rows();
     }
 }
