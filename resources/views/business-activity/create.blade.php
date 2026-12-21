@@ -85,7 +85,7 @@
                                 class="bg-green-500 hover:bg-green-700 text-white font-bold py-2 px-4 rounded shadow-lg">
                                 Simpan
                             </button>
-                            <a href="{{ route('problems.index') }}"
+                            <a href="{{ route('business-activities.index') }}"
                                 class="bg-gray-500 hover:bg-gray-700 text-white font-bold py-2 px-4 rounded shadow-lg">
                                 Kembali
                             </a>
