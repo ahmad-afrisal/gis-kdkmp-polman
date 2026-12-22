@@ -26,7 +26,7 @@
                 </div>
 
                 <p class="mt-4 text-gray-600 text-sm">
-                    Command Center KDKMP Polewali Mandar
+                    Pusat Informasi KDKMP Polewali Mandar
                 </p>
 
                 <x-auth-session-status class="mb-4" :status="session('status')" />

@@ -9,6 +9,10 @@ use App\Http\Controllers\CommodityController;
 use App\Http\Controllers\ContactManagementController;
 use App\Http\Controllers\CooperationController;
 use App\Http\Controllers\CooperationImageController;
+use App\Http\Controllers\CooperationManagerController;
+use App\Http\Controllers\CooperationSarprasController;
+use App\Http\Controllers\CooperationAdministrationController;
+use App\Http\Controllers\CooperationGeraiController;
 use App\Http\Controllers\CooperativeStatusController;
 use App\Http\Controllers\CooperativeReferenceValueController;
 use App\Http\Controllers\DashboardController;
@@ -24,6 +28,7 @@ use App\Http\Controllers\PolygonController;
 use App\Http\Controllers\ProblemController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RecordFormSevenController;
+use App\Http\Controllers\RatController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserManagementController;
 use App\Http\Controllers\VillageController;
@@ -185,6 +190,12 @@ Route::middleware(['auth', 'route.permission'])->group(function () {
     Route::get('bussiness-assistants/performance/{id}', [BussinessAssistantController::class, 'performance'])->name('bussiness-assistants.performance');
     Route::resource('bussiness-assistants', BussinessAssistantController::class);
     Route::resource('cooperations', CooperationController::class);
+    Route::resource('cooperation-managers', CooperationManagerController::class)->except(['show']);
+    Route::resource('cooperation-sarpras', CooperationSarprasController::class)->except(['show']);
+    Route::resource('cooperation-administrations', CooperationAdministrationController::class)->except(['show']);
+    Route::get('cooperation-gerais/export', [CooperationGeraiController::class, 'export'])
+        ->name('cooperation-gerais.export');
+    Route::resource('cooperation-gerais', CooperationGeraiController::class)->except(['show']);
     Route::get('/cooperations/{cooperation}/images', [CooperationImageController::class, 'index'])
         ->name('cooperations.images.index');
     Route::post('/cooperations/{cooperation}/images', [CooperationImageController::class, 'store'])
@@ -198,6 +209,7 @@ Route::middleware(['auth', 'route.permission'])->group(function () {
     Route::resource('contact-managements', ContactManagementController::class);
     Route::resource('weekly-reports', WeeklyReportController::class);
     Route::resource('link-drives', LinkDriveController::class);
+    Route::resource('rats', RatController::class)->except(['show']);
     Route::resource('articles', ArticleController::class);
     Route::resource('announcements', AnnouncementController::class);
     Route::resource('commodities', CommodityController::class);

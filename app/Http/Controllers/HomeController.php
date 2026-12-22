@@ -134,6 +134,7 @@ class HomeController extends Controller
     {
         $existingCooperative->load([
             'images',
+            'rats',
             'village:id,name,district_id',
             'district:id,name',
             'cooperativeStatus:id,name',

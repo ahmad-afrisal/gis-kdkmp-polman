@@ -101,4 +101,24 @@ class Cooperation extends Model
     {
         return $this->hasOne(MemberEquityFund::class, 'unit_id');
     }
+
+    public function manager(): HasOne
+    {
+        return $this->hasOne(CooperationManager::class);
+    }
+
+    public function sarpras(): HasOne
+    {
+        return $this->hasOne(CooperationSarpras::class);
+    }
+
+    public function administration(): HasOne
+    {
+        return $this->hasOne(CooperationAdministration::class);
+    }
+
+    public function gerai(): HasOne
+    {
+        return $this->hasOne(CooperationGerai::class);
+    }
 }

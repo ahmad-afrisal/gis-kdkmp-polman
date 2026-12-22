@@ -29,7 +29,7 @@
 
             <!-- Logo -->
             <div class="flex items-center space-x-2">
-                <img src="/images/logo.png" alt="Logo KDKMP" class="rounded-full w-10 h-10 object-contain">
+                <img src="/images/logo.png" alt="Logo KDKMP" class=" w-10 h-10 object-contain">
 
             </div>
 
@@ -69,9 +69,7 @@
                 <a href="{{ route('welcome') }}" class="block hover:text-green-600">Home</a>
                 <a href="{{ route('home-articles') }}" class="block hover:text-green-600">Artikel</a>
                 <a href="{{ route('home-announcements') }}" class="block hover:text-green-600">Pengumuman</a>
-                <a href="#" class="block hover:text-green-600">Blog</a>
-                <a href="#" class="block hover:text-green-600">Integration</a>
-                <a href="{{ route('contacts') }}" class="block hover:text-green-600">Pricing</a>
+
 
                 <a href="{{ route('login') }}"
                     class="mt-3 flex justify-center items-center gap-2 px-4 py-2 rounded-full bg-green-500 text-white font-semibold">

@@ -779,10 +779,10 @@
                         <div
                             class="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-200">
                             <span class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"></span>
-                            Pusat kendali data koperasi
+                            Dari, oleh, dan untuk anggota
                         </div>
                         <h1 class="text-3xl font-black tracking-tight sm:text-5xl">
-                            Command Center
+                            Pusat Informasi
                             <span class="block text-emerald-300">Koperasi Polewali Mandar</span>
                         </h1>
                         <p class="mt-4 max-w-2xl text-sm leading-6 text-slate-300 sm:text-base">
@@ -795,7 +795,7 @@
                         <img src="{{ asset('images/logo.png') }}" alt="Logo Command Center KDKMP"
                             class="h-12 w-12 rounded-xl bg-emerald-800 object-contain p-1">
                         <div>
-                            <p class="text-sm font-bold">KDKMP Polman</p>
+                            <p class="text-sm font-bold">Koperasi Polman</p>
                             <p class="text-xs text-slate-300">Dashboard pemantauan wilayah</p>
                         </div>
                     </div>
@@ -824,43 +824,7 @@
                 </div>
             </section>
 
-            <section class="mt-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-                aria-labelledby="cooperative-cards-heading">
-                <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                    <div>
-                        <p class="text-xs font-bold uppercase tracking-[0.15em] text-emerald-700">Direktori koperasi
-                        </p>
-                        <h2 id="cooperative-cards-heading" class="mt-1 text-xl font-extrabold text-slate-900">
-                            Daftar Koperasi
-                        </h2>
-                    </div>
-                    <div class="flex items-center justify-between gap-3 sm:justify-end">
-                        <span id="cooperative-cards-count" class="text-xs text-slate-500" aria-live="polite"></span>
-                        <div class="flex gap-2" role="group" aria-label="Navigasi daftar koperasi">
-                            <button id="previous-cooperative-cards" type="button"
-                                aria-label="Geser ke koperasi sebelumnya"
-                                class="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40">
-                                <span aria-hidden="true">&lsaquo;</span>
-                            </button>
-                            <button id="next-cooperative-cards" type="button" aria-label="Geser ke koperasi berikutnya"
-                                class="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40">
-                                <span aria-hidden="true">&rsaquo;</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-                <div class="mt-4">
-                    <label for="cooperative-cards-search" class="mb-2 block text-sm font-semibold text-slate-700">
-                        Cari koperasi
-                    </label>
-                    <input id="cooperative-cards-search" type="search" autocomplete="off"
-                        placeholder="Cari nama koperasi, jenis, ketua, atau wilayah..."
-                        class="w-full rounded-xl border-slate-300 text-sm shadow-sm placeholder:text-slate-400 focus:border-emerald-500 focus:ring-emerald-500">
-                </div>
-                <div id="cooperative-cards-track"
-                    class="mt-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-2" role="list"
-                    aria-label="Kartu informasi koperasi" tabindex="0"></div>
-            </section>
+
 
             <section class="mt-7" aria-labelledby="statistics-heading">
                 <div class="mb-4 flex flex-wrap items-end justify-between gap-2">
@@ -958,8 +922,47 @@
                 </aside>
             </section>
 
+            <section class="mt-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                aria-labelledby="cooperative-cards-heading">
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                        <p class="text-xs font-bold uppercase tracking-[0.15em] text-emerald-700">Direktori koperasi
+                        </p>
+                        <h2 id="cooperative-cards-heading" class="mt-1 text-xl font-extrabold text-slate-900">
+                            Daftar Koperasi
+                        </h2>
+                    </div>
+                    <div class="flex items-center justify-between gap-3 sm:justify-end">
+                        <span id="cooperative-cards-count" class="text-xs text-slate-500" aria-live="polite"></span>
+                        <div class="flex gap-2" role="group" aria-label="Navigasi daftar koperasi">
+                            <button id="previous-cooperative-cards" type="button"
+                                aria-label="Geser ke koperasi sebelumnya"
+                                class="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40">
+                                <span aria-hidden="true">&lsaquo;</span>
+                            </button>
+                            <button id="next-cooperative-cards" type="button"
+                                aria-label="Geser ke koperasi berikutnya"
+                                class="grid h-9 w-9 place-items-center rounded-lg border border-slate-200 text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40">
+                                <span aria-hidden="true">&rsaquo;</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <label for="cooperative-cards-search" class="mb-2 block text-sm font-semibold text-slate-700">
+                        Cari koperasi
+                    </label>
+                    <input id="cooperative-cards-search" type="search" autocomplete="off"
+                        placeholder="Cari nama koperasi, jenis, ketua, atau wilayah..."
+                        class="w-full rounded-xl border-slate-300 text-sm shadow-sm placeholder:text-slate-400 focus:border-emerald-500 focus:ring-emerald-500">
+                </div>
+                <div id="cooperative-cards-track"
+                    class="mt-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-2" role="list"
+                    aria-label="Kartu informasi koperasi" tabindex="0"></div>
+            </section>
+
             <footer class="mt-8 border-t border-slate-200 py-5 text-center text-xs text-slate-500">
-                Command Center KDKMP Kabupaten Polewali Mandar
+                Pusat Informasi Koperasi Kabupaten Polewali Mandar
             </footer>
         </div>
     </main>

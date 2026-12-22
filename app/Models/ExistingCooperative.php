@@ -38,4 +38,11 @@ class ExistingCooperative extends Model
     {
         return $this->hasMany(ExistingCooperativeImage::class);
     }
+
+    public function rats(): HasMany
+    {
+        return $this->hasMany(Rat::class, 'cooperative_id')
+            ->where('cooperative_type', 'existing')
+            ->orderByDesc('rat_date');
+    }
 }

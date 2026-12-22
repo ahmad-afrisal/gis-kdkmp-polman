@@ -163,6 +163,35 @@
                 </section>
 
                 <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-lg shadow-slate-900/5 sm:p-8"
+                    aria-labelledby="rat-heading">
+                    <p class="text-xs font-extrabold uppercase tracking-[0.16em] text-emerald-700">Rapat Anggota Tahunan</p>
+                    <h2 id="rat-heading" class="mt-2 text-xl font-black text-slate-900">Riwayat RAT</h2>
+
+                    @if ($cooperative->rats->isNotEmpty())
+                        <div class="mt-5 max-h-64 space-y-3 overflow-y-auto pr-2" role="list">
+                            @foreach ($cooperative->rats as $rat)
+                                <div class="flex items-center justify-between gap-4 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3"
+                                    role="listitem">
+                                    <div>
+                                        <p class="text-sm font-bold text-slate-800">RAT Koperasi</p>
+                                        <p class="mt-1 text-xs text-slate-500">Tanggal pelaksanaan</p>
+                                    </div>
+                                    <time datetime="{{ $rat->rat_date->format('Y-m-d') }}"
+                                        class="shrink-0 rounded-lg bg-emerald-100 px-3 py-2 text-sm font-extrabold text-emerald-800">
+                                        {{ $rat->rat_date->format('d-m-Y') }}
+                                    </time>
+                                </div>
+                            @endforeach
+                        </div>
+                    @else
+                        <div class="mt-5 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-8 text-center">
+                            <p class="font-semibold text-slate-700">Belum ada riwayat RAT.</p>
+                            <p class="mt-1 text-sm text-slate-500">Tanggal RAT akan tampil setelah data ditambahkan.</p>
+                        </div>
+                    @endif
+                </section>
+
+                <section class="rounded-3xl border border-slate-200 bg-white p-6 shadow-lg shadow-slate-900/5 sm:p-8"
                     aria-labelledby="management-heading">
                     <p class="text-xs font-extrabold uppercase tracking-[0.16em] text-emerald-700">Pengurus</p>
                     <h2 id="management-heading" class="mt-2 text-xl font-black text-slate-900">Struktur pengurus</h2>

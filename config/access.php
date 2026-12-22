@@ -12,6 +12,10 @@ return [
         'land-statistics' => 'Statistik pembangunan',
         'bussiness-assistants' => 'Business assistant',
         'cooperations' => 'Koperasi Merah Putih',
+        'cooperation-managers' => 'Manager KDKMP',
+        'cooperation-sarpras' => 'Sarpras KDKMP',
+        'cooperation-administrations' => 'Administrasi KDKMP',
+        'cooperation-gerais' => 'Gerai KDKMP',
         'polygons' => 'Polygon',
         'pmo-documentations' => 'Dokumentasi PMO',
         'problems' => 'Permasalahan',
@@ -26,6 +30,7 @@ return [
         'cooperative-statuses' => 'Status koperasi',
         'cooperative-reference-values' => 'Referensi koperasi',
         'existing-cooperatives' => 'Koperasi existing',
+        'rats' => 'RAT',
     ],
 
     'actions' => [
@@ -57,6 +62,10 @@ return [
         'land-statistics' => 'land-statistics.index',
         'bussiness-assistants' => 'bussiness-assistants.index',
         'cooperations' => 'cooperations.index',
+        'cooperation-managers' => 'cooperation-managers.index',
+        'cooperation-sarpras' => 'cooperation-sarpras.index',
+        'cooperation-administrations' => 'cooperation-administrations.index',
+        'cooperation-gerais' => 'cooperation-gerais.index',
         'polygons' => 'polygons.index',
         'pmo-documentations' => 'pmo-documentations.index',
         'problems' => 'problems.index',
@@ -71,5 +80,6 @@ return [
         'cooperative-statuses' => 'cooperative-statuses.index',
         'cooperative-reference-values' => 'cooperative-reference-values.index',
         'existing-cooperatives' => 'existing-cooperatives.index',
+        'rats' => 'rats.index',
     ],
 ];
