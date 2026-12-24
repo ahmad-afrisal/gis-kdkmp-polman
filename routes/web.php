@@ -190,8 +190,12 @@ Route::middleware(['auth', 'route.permission'])->group(function () {
     Route::get('bussiness-assistants/performance/{id}', [BussinessAssistantController::class, 'performance'])->name('bussiness-assistants.performance');
     Route::resource('bussiness-assistants', BussinessAssistantController::class);
     Route::resource('cooperations', CooperationController::class);
+    Route::get('cooperation-managers/export', [CooperationManagerController::class, 'export'])
+        ->name('cooperation-managers.export');
     Route::resource('cooperation-managers', CooperationManagerController::class)->except(['show']);
     Route::resource('cooperation-sarpras', CooperationSarprasController::class)->except(['show']);
+    Route::get('cooperation-administrations/export', [CooperationAdministrationController::class, 'export'])
+        ->name('cooperation-administrations.export');
     Route::resource('cooperation-administrations', CooperationAdministrationController::class)->except(['show']);
     Route::get('cooperation-gerais/export', [CooperationGeraiController::class, 'export'])
         ->name('cooperation-gerais.export');

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Exports\CooperationGeraiExport;
 use App\Models\Cooperation;
 use App\Models\CooperationGerai;
+use App\Models\District;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
@@ -18,12 +19,34 @@ class CooperationGeraiController extends Controller
     public function index()
     {
         if (request()->ajax()) {
-            $query = CooperationGerai::with('cooperation:id,name')->orderByDesc('updated_at');
+            $query = CooperationGerai::with([
+                'cooperation:id,name,village_id',
+                'cooperation.village:id,name,district_id',
+                'cooperation.village.district:id,name',
+            ])->orderByDesc('updated_at');
+
+            $districtId = request()->input('district_id');
+            if (is_numeric($districtId) && (int) $districtId > 0) {
+                $query->whereHas('cooperation.village', function ($villageQuery) use ($districtId) {
+                    $villageQuery->where('district_id', (int) $districtId);
+                });
+            }
+
+            $developmentStatus = request()->input('development_status');
+            if (in_array($developmentStatus, ['belum_terbangun', 'proses_pembangunan', 'telah_terbangun'], true)) {
+                $query->where('development_status', $developmentStatus);
+            }
+
+            $geraiStatus = request()->input('gerai_status');
+            if (in_array($geraiStatus, ['belum_ada', 'belum_buka', 'operasional'], true)) {
+                $query->where('gerai_status', $geraiStatus);
+            }
 
             return DataTables::of($query)
-                ->addColumn('cooperation_name', fn ($item) => $item->cooperation->name ?? '-')
-                ->addColumn('development_status_label', fn ($item) => $this->developmentStatusLabel($item->development_status))
-                ->addColumn('gerai_status_label', fn ($item) => $this->geraiStatusLabel($item->gerai_status))
+                ->addColumn('cooperation_name', fn($item) => $item->cooperation->name ?? '-')
+                ->addColumn('district_name', fn($item) => $item->cooperation->village->district->name ?? '-')
+                ->addColumn('development_status_label', fn($item) => $this->developmentStatusLabel($item->development_status))
+                ->addColumn('gerai_status_label', fn($item) => $this->geraiStatusLabel($item->gerai_status))
                 ->addColumn('action', function ($item) {
                     return '
                     <a href="' . route('cooperation-gerais.edit', $item) . '" class="inline-block bg-gray-500 hover:bg-gray-700 text-white font-bold py-1 px-2 rounded shadow-lg">Edit</a>
@@ -36,7 +59,59 @@ class CooperationGeraiController extends Controller
                 ->make(true);
         }
 
-        return view('cooperation-gerai.index');
+        $developmentCounts = CooperationGerai::query()
+            ->selectRaw('development_status, COUNT(*) as total')
+            ->groupBy('development_status')
+            ->pluck('total', 'development_status');
+        $geraiCounts = CooperationGerai::query()
+            ->selectRaw('gerai_status, COUNT(*) as total')
+            ->groupBy('gerai_status')
+            ->pluck('total', 'gerai_status');
+        $progressCounts = CooperationGerai::query()
+            ->selectRaw(
+                'COUNT(CASE WHEN developer_progress BETWEEN 1 AND 50 THEN 1 END) as progress_1_50,
+                COUNT(CASE WHEN developer_progress BETWEEN 51 AND 99 THEN 1 END) as progress_51_99,
+                COUNT(CASE WHEN developer_progress = 100 THEN 1 END) as progress_100'
+            )
+            ->first();
+        $withoutGeraiOrProgress = Cooperation::query()
+            ->where(function ($query) {
+                $query->whereDoesntHave('gerai')
+                    ->orWhereHas('gerai', function ($geraiQuery) {
+                        $geraiQuery->whereNull('developer_progress')
+                            ->orWhere('developer_progress', 0);
+                    });
+            })
+            ->count();
+
+        return view('cooperation-gerai.index', [
+            'statistics' => [
+                'total_cooperations' => Cooperation::count(),
+                'without_gerai_or_progress' => $withoutGeraiOrProgress,
+                'progress_1_50' => (int) $progressCounts->progress_1_50,
+                'progress_51_99' => (int) $progressCounts->progress_51_99,
+                'progress_100' => (int) $progressCounts->progress_100,
+            ],
+            'developmentStats' => [
+                'labels' => ['Belum Terbangun', 'Proses Pembangunan', 'Telah Terbangun'],
+                'statuses' => ['belum_terbangun', 'proses_pembangunan', 'telah_terbangun'],
+                'data' => [
+                    (int) ($developmentCounts['belum_terbangun'] ?? 0),
+                    (int) ($developmentCounts['proses_pembangunan'] ?? 0),
+                    (int) ($developmentCounts['telah_terbangun'] ?? 0),
+                ],
+            ],
+            'geraiStats' => [
+                'labels' => ['Belum Ada', 'Belum Buka', 'Operasional'],
+                'statuses' => ['belum_ada', 'belum_buka', 'operasional'],
+                'data' => [
+                    (int) ($geraiCounts['belum_ada'] ?? 0),
+                    (int) ($geraiCounts['belum_buka'] ?? 0),
+                    (int) ($geraiCounts['operasional'] ?? 0),
+                ],
+            ],
+            'districts' => District::orderBy('name')->get(['id', 'name']),
+        ]);
     }
 
     /**
@@ -44,8 +119,14 @@ class CooperationGeraiController extends Controller
      */
     public function create()
     {
+        $cooperations = Cooperation::whereNotIn(
+            'id',
+            CooperationGerai::select('cooperation_id')
+        )->orderBy('name')->get(['id', 'name']);
+
+
         return view('cooperation-gerai.create', [
-            'cooperations' => Cooperation::orderBy('name')->get(['id', 'name']),
+            'cooperations' => $cooperations,
         ]);
     }
 
