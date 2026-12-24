@@ -10,6 +10,7 @@ use App\Models\CooperativeStatus;
 use App\Models\District;
 use App\Models\ExistingCooperative;
 use App\Models\Village;
+use App\Support\CooperationCatalog;
 use Illuminate\Http\Request;
 
 class HomeController extends Controller
@@ -33,6 +34,8 @@ class HomeController extends Controller
         ])->get();
 
         $cooperationPoints = $cooperations->map(fn ($cooperation) => [
+            'id' => $cooperation->id,
+            'profileUrl' => route('cooperations.profile', $cooperation),
             'name' => $cooperation->name,
             'latitude' => $cooperation->latitude,
             'longitude' => $cooperation->longtitude,
@@ -40,7 +43,6 @@ class HomeController extends Controller
             'village' => $cooperation->village->name ?? null,
             'district' => $cooperation->village->district->name ?? null,
             'leader' => $cooperation->contactManagement->leader_name ?? null,
-            'subdomain' => $cooperation->subdomain,
             'statusVerval' => $cooperation->status_verval ? 'YA' : 'BELUM',
             'members' => $cooperation->formTen
                 && ($cooperation->formTen->initial_membership !== null
@@ -142,6 +144,28 @@ class HomeController extends Controller
         ]);
 
         return view('existing-cooperative.profile', compact('existingCooperative'));
+    }
+
+    public function cooperationProfile(Cooperation $cooperation)
+    {
+        $cooperation->load([
+            'images',
+            'village:id,name,district_id',
+            'village.district:id,name',
+            'contactManagement',
+            'formTen:id,cooperation_id,initial_membership,addition_of_members',
+            'manager',
+            'gerai',
+            'sarpras',
+            'administration',
+            'rats',
+        ]);
+
+        return view('cooperation.profile', [
+            'cooperation' => $cooperation,
+            'sarprasCatalog' => CooperationCatalog::sarprasItems(),
+            'administrationCatalog' => CooperationCatalog::administrationItems(),
+        ]);
     }
 
     public function filter(Request $request)

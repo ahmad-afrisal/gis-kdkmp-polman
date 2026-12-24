@@ -117,6 +117,13 @@ class Cooperation extends Model
         return $this->hasOne(CooperationAdministration::class);
     }
 
+    public function rats(): HasMany
+    {
+        return $this->hasMany(Rat::class, 'cooperative_id')
+            ->where('cooperative_type', 'merah_putih')
+            ->orderByDesc('rat_date');
+    }
+
     public function gerai(): HasOne
     {
         return $this->hasOne(CooperationGerai::class);

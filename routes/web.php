@@ -46,6 +46,8 @@ Route::get('/galleries', [HomeController::class, 'gallery'])->name('galleries');
 Route::get('/contacts', [HomeController::class, 'contact'])->name('contacts');
 Route::get('/performance/{id}', [HomeController::class, 'performance'])->name('performance');
 Route::get('/map/filter', [HomeController::class, 'filter'])->name('map.filter');
+Route::get('/koperasi-merah-putih/{cooperation}', [HomeController::class, 'cooperationProfile'])
+    ->name('cooperations.profile');
 Route::get('/koperasi-existing/{existingCooperative}', [HomeController::class, 'existingCooperativeProfile'])
     ->name('existing-cooperatives.profile');
 

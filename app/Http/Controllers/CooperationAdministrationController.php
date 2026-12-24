@@ -6,6 +6,7 @@ use App\Exports\CooperationAdministrationExport;
 use App\Models\Cooperation;
 use App\Models\CooperationAdministration;
 use App\Models\District;
+use App\Support\CooperationCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
@@ -239,14 +240,6 @@ class CooperationAdministrationController extends Controller
 
     private function administrationItems(): array
     {
-        return [
-            'item_1' => 'Akta Pendirian',
-            'item_2' => 'AHU',
-            'item_3' => 'NPWP',
-            'item_4' => 'NIB',
-            'item_5' => 'Rekening Bank',
-            'item_6' => 'PBG/SLF',
-            'item_7' => 'Surat Keterangan Lahan',
-        ];
+        return CooperationCatalog::administrationItems();
     }
 }

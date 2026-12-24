@@ -75,6 +75,15 @@ class ExistingCooperativeProfileTest extends TestCase
             $table->string('path');
             $table->timestamps();
         });
+
+        Schema::create('rats', function (Blueprint $table) {
+            $table->id();
+            $table->string('cooperative_type');
+            $table->unsignedBigInteger('cooperative_id');
+            $table->date('rat_date');
+            $table->timestamps();
+            $table->softDeletes();
+        });
     }
 
     public function test_existing_cooperative_profile_is_public_and_shows_cooperative_details(): void

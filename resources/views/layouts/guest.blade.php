@@ -20,6 +20,7 @@
 </head>
 
 <body class="bg-gray-50 min-h-screen">
+    @include('components.preloader')
 
 
     <!-- HEADER -->

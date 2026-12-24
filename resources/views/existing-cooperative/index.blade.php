@@ -27,11 +27,18 @@
             <script>
                 const breakdowns = @js($breakdowns);
                 const districtStats = @js($districtStats);
+                const districtBreakdowns = @js($districtBreakdowns);
                 const palette = ['#047857', '#0ea5e9', '#f59e0b', '#8b5cf6', '#f43f5e', '#14b8a6', '#6366f1', '#84cc16'];
                 const districtFilter = document.getElementById('district-filter');
                 const distributionMetric = document.getElementById('distribution-metric');
                 const distributionCanvas = document.getElementById('distribution-chart');
                 const districtCanvas = document.getElementById('district-chart');
+                const tableFilters = [
+                    'form_of_cooperative',
+                    'type_of_cooperative',
+                    'management_model',
+                    'cooperative_group'
+                ].map(key => document.getElementById(`filter-${key}`));
 
                 const datatable = $('#crudTable').DataTable({
                     responsive: true,
@@ -39,6 +46,9 @@
                         url: '{!! url()->current() !!}',
                         data: request => {
                             request.district_id = districtFilter.value;
+                            tableFilters.forEach(filter => {
+                                request[filter.name] = filter.value;
+                            });
                         }
                     },
                     pageLength: 25,
@@ -123,6 +133,25 @@
                     distributionChart.update();
                     document.getElementById('distribution-total').textContent =
                         selected.items.reduce((total, item) => total + item.count, 0).toLocaleString('id-ID');
+                    renderDistrictBreakdown(metric);
+                }
+
+                function renderDistrictBreakdown(metric) {
+                    const categories = breakdowns[metric].items.map(item => item.label);
+                    const rows = districtBreakdowns[metric];
+                    const countFor = (district, category) => rows
+                        .filter(row => String(row.district_id ?? '') === String(district.district_id ?? '')
+                            && row.label === category)
+                        .reduce((total, row) => total + row.count, 0);
+
+                    districtChart.data.datasets = categories.map((category, categoryIndex) => ({
+                        label: category,
+                        data: districtStats.map(district => countFor(district, category)),
+                        backgroundColor: palette[categoryIndex % palette.length],
+                        borderRadius: 4,
+                        maxBarThickness: 28
+                    }));
+                    districtChart.update();
                 }
 
                 const distributionChart = new Chart(distributionCanvas, {
@@ -153,20 +182,11 @@
                         }
                     }
                 });
-                renderDistribution(distributionMetric.value);
-                distributionMetric.addEventListener('change', event => renderDistribution(event.target.value));
-
                 const districtChart = new Chart(districtCanvas, {
                     type: 'bar',
                     data: {
                         labels: districtStats.map(item => item.district_name),
-                        datasets: [{
-                            label: 'Jumlah koperasi',
-                            data: districtStats.map(item => item.cooperative_count),
-                            backgroundColor: districtStats.map((item, index) => palette[index % palette.length]),
-                            borderRadius: 8,
-                            maxBarThickness: 26
-                        }]
+                        datasets: []
                     },
                     options: {
                         indexAxis: 'y',
@@ -190,6 +210,7 @@
                         },
                         scales: {
                             x: {
+                                stacked: true,
                                 beginAtZero: true,
                                 ticks: {
                                     precision: 0
@@ -199,6 +220,7 @@
                                 }
                             },
                             y: {
+                                stacked: true,
                                 grid: {
                                     display: false
                                 }
@@ -207,12 +229,11 @@
                     }
                 });
 
+                renderDistribution(distributionMetric.value);
+                distributionMetric.addEventListener('change', event => renderDistribution(event.target.value));
                 districtFilter.addEventListener('change', () => selectDistrict(districtFilter.value));
                 document.getElementById('clear-district-filter').addEventListener('click', () => selectDistrict(''));
-                document.addEventListener('click', event => {
-                    const trigger = event.target.closest('[data-filter-district]');
-                    if (trigger) selectDistrict(trigger.dataset.filterDistrict);
-                });
+                tableFilters.forEach(filter => filter.addEventListener('change', () => datatable.ajax.reload()));
             </script>
 
 
@@ -252,6 +273,27 @@
                         </a>
                     </div>
 
+                    <form action="{{ route('existing-cooperatives.import') }}" method="POST"
+                        enctype="multipart/form-data"
+                        class="mb-8 flex flex-wrap items-end gap-3 rounded-lg bg-white p-4 shadow">
+                        @csrf
+                        <div class="min-w-[16rem] flex-1">
+                            <label for="file_excel" class="mb-2 block font-semibold text-gray-700">
+                                Upload data dari Excel
+                            </label>
+                            <input id="file_excel" type="file" name="file_excel" accept=".xlsx,.xls,.csv" required
+                                class="block w-full rounded border border-gray-300 p-2 text-sm">
+                            <p class="mt-1 text-xs text-gray-500">
+                                Gunakan ID referensi pada semua kolom referensi di sheet Referensi. Isi pasangan
+                                latitude/longitude jika koordinat digunakan. Maksimal file 20 MB.
+                            </p>
+                        </div>
+                        <button type="submit"
+                            class="rounded bg-indigo-600 px-4 py-2.5 font-bold text-white hover:bg-indigo-700">
+                            Upload Excel
+                        </button>
+                    </form>
+
                     @if (session('success'))
                         <div class="mb-5 rounded-lg bg-green-100 p-4 text-green-800" role="status">
                             {{ session('success') }}
@@ -280,10 +322,6 @@
                             </ul>
                         </div>
                     @endif
-
-                    @php
-                        $maxDistrictCount = max(1, (int) $districtStats->max('cooperative_count'));
-                    @endphp
 
                     <section class="mb-8">
                         <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
@@ -398,7 +436,7 @@
                             <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm xl:col-span-3">
                                 <div class="mb-4">
                                     <h2 class="font-bold text-slate-900">Persebaran per Kecamatan</h2>
-                                    <p class="mt-1 text-xs text-slate-500">Klik batang grafik untuk memfilter data koperasi.</p>
+                                    <p class="mt-1 text-xs text-slate-500">Grafik mengikuti dimensi yang dipilih pada komposisi koperasi. Klik batang untuk memfilter kecamatan.</p>
                                 </div>
                                 <div class="h-[340px]">
                                     <canvas id="district-chart" aria-label="Jumlah koperasi per kecamatan"></canvas>
@@ -406,90 +444,6 @@
                             </article>
                         </div>
                     </section>
-
-                    <section class="mb-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
-                            <div>
-                                <h2 class="font-bold text-slate-900">Ringkasan Data per Kecamatan</h2>
-                                <p class="mt-1 text-xs text-slate-500">Klik “Lihat data” untuk menampilkan koperasi dari kecamatan tersebut.</p>
-                            </div>
-                            <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-                                {{ $districtStats->count() }} kecamatan
-                            </span>
-                        </div>
-                        <div class="overflow-x-auto">
-                            <table class="min-w-full divide-y divide-slate-100 text-sm">
-                                <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-                                    <tr>
-                                        <th class="px-5 py-3 font-semibold">Kecamatan</th>
-                                        <th class="px-5 py-3 font-semibold">Jumlah Koperasi</th>
-                                        <th class="px-5 py-3 font-semibold">Jumlah Anggota</th>
-                                        <th class="px-5 py-3 font-semibold">Koordinat</th>
-                                        <th class="px-5 py-3 text-right font-semibold">Aksi</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-slate-100">
-                                    @forelse ($districtStats as $district)
-                                        <tr class="transition hover:bg-slate-50">
-                                            <td class="whitespace-nowrap px-5 py-3.5 font-semibold text-slate-800">
-                                                {{ $district['district_name'] }}
-                                            </td>
-                                            <td class="min-w-[220px] px-5 py-3.5">
-                                                <div class="flex items-center gap-3">
-                                                    <span class="w-8 font-bold text-slate-800">
-                                                        {{ number_format($district['cooperative_count'], 0, ',', '.') }}
-                                                    </span>
-                                                    <span class="h-2 flex-1 overflow-hidden rounded-full bg-slate-100">
-                                                        <span class="block h-full rounded-full bg-emerald-500"
-                                                            style="width: {{ ($district['cooperative_count'] / $maxDistrictCount) * 100 }}%"></span>
-                                                    </span>
-                                                </div>
-                                            </td>
-                                            <td class="whitespace-nowrap px-5 py-3.5 text-slate-600">
-                                                {{ number_format($district['member_count'], 0, ',', '.') }} anggota
-                                            </td>
-                                            <td class="whitespace-nowrap px-5 py-3.5 text-slate-600">
-                                                {{ number_format($district['mapped_count'], 0, ',', '.') }}
-                                            </td>
-                                            <td class="whitespace-nowrap px-5 py-3.5 text-right">
-                                                <button type="button" data-filter-district="{{ $district['district_id'] }}"
-                                                    class="rounded-lg px-3 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-50">
-                                                    Lihat data
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    @empty
-                                        <tr>
-                                            <td colspan="5" class="px-5 py-10 text-center text-slate-500">
-                                                Belum ada data koperasi untuk diringkas.
-                                            </td>
-                                        </tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
-                        </div>
-                    </section>
-
-                    <form action="{{ route('existing-cooperatives.import') }}" method="POST"
-                        enctype="multipart/form-data"
-                        class="mb-8 flex flex-wrap items-end gap-3 rounded-lg bg-white p-4 shadow">
-                        @csrf
-                        <div class="min-w-[16rem] flex-1">
-                            <label for="file_excel" class="mb-2 block font-semibold text-gray-700">
-                                Upload data dari Excel
-                            </label>
-                            <input id="file_excel" type="file" name="file_excel" accept=".xlsx,.xls,.csv" required
-                                class="block w-full rounded border border-gray-300 p-2 text-sm">
-                            <p class="mt-1 text-xs text-gray-500">
-                                Gunakan ID referensi pada semua kolom referensi di sheet Referensi. Isi pasangan
-                                latitude/longitude jika koordinat digunakan. Maksimal file 20 MB.
-                            </p>
-                        </div>
-                        <button type="submit"
-                            class="rounded bg-indigo-600 px-4 py-2.5 font-bold text-white hover:bg-indigo-700">
-                            Upload Excel
-                        </button>
-                    </form>
 
                     <section id="cooperative-table-section" class="scroll-mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
                         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -515,6 +469,20 @@
                                     Reset
                                 </button>
                             </div>
+                        </div>
+                        <div class="mb-4 flex flex-wrap gap-3">
+                            @foreach ($breakdowns as $key => $breakdown)
+                                <label class="flex flex-col gap-1 text-xs font-medium text-slate-600">
+                                    {{ $breakdown['label'] }}
+                                    <select id="filter-{{ $key }}" name="{{ $key }}"
+                                        class="min-w-40 rounded-lg border-slate-200 py-2 pl-3 pr-8 text-sm text-slate-700 focus:border-emerald-500 focus:ring-emerald-500">
+                                        <option value="">Semua</option>
+                                        @foreach ($breakdown['items'] as $item)
+                                            <option value="{{ $item['value'] }}">{{ $item['label'] }}</option>
+                                        @endforeach
+                                    </select>
+                                </label>
+                            @endforeach
                         </div>
                         <div class="overflow-x-auto">
                             <table id="crudTable" class="display cell-border w-full">

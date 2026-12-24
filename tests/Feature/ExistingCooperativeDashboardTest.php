@@ -77,5 +77,17 @@ class ExistingCooperativeDashboardTest extends TestCase
         $this->assertCount(2, $data['districtStats']);
         $this->assertSame('Polewali', $data['districtStats']->first()['district_name']);
         $this->assertSame('Konsumen', $data['breakdowns']['type_of_cooperative']['items'][0]['label']);
+        $this->assertSame([
+            [
+                'district_id' => 1,
+                'label' => 'Konsumen',
+                'count' => 1,
+            ],
+            [
+                'district_id' => 2,
+                'label' => 'Produsen',
+                'count' => 1,
+            ],
+        ], $data['districtBreakdowns']['type_of_cooperative']);
     }
 }

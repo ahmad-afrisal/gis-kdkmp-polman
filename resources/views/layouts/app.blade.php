@@ -147,6 +147,7 @@
 </head>
 
 <body class="font-sans antialiased">
+    @include('components.preloader')
     <div class="min-h-screen bg-gray-100">
 
         {{-- @include('layouts.navigation') --}}

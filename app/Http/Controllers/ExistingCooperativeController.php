@@ -33,6 +33,23 @@ class ExistingCooperativeController extends Controller
                 $query->where('district_id', request('district_id'));
             }
 
+            foreach ([
+                'form_of_cooperative',
+                'type_of_cooperative',
+                'management_model',
+                'cooperative_group',
+            ] as $filter) {
+                if (request()->filled($filter)) {
+                    if (request($filter) === '__empty') {
+                        $query->where(function ($query) use ($filter) {
+                            $query->whereNull($filter)->orWhere($filter, '');
+                        });
+                    } else {
+                        $query->where($filter, request($filter));
+                    }
+                }
+            }
+
             return DataTables::of($query)
                 ->addColumn('village', fn ($item) => $item->village->name ?? '-')
                 ->addColumn('district', fn ($item) => $item->district->name ?? '-')
@@ -96,6 +113,14 @@ class ExistingCooperativeController extends Controller
                 'items' => $this->getBreakdown('cooperative_group'),
             ],
         ];
+        $districtBreakdowns = collect([
+            'type_of_cooperative' => 'type_of_cooperative',
+            'form_of_cooperative' => 'form_of_cooperative',
+            'management_model' => 'management_model',
+            'cooperative_group' => 'cooperative_group',
+        ])->mapWithKeys(fn ($column, $key) => [
+            $key => $this->getDistrictBreakdown($column),
+        ])->all();
 
         return view('existing-cooperative.index', [
             'totalCooperatives' => ExistingCooperative::count(),
@@ -105,7 +130,27 @@ class ExistingCooperativeController extends Controller
                 ->count(),
             'districtStats' => $districtStats,
             'breakdowns' => $breakdowns,
+            'districtBreakdowns' => $districtBreakdowns,
         ]);
+    }
+
+    private function getDistrictBreakdown(string $column): array
+    {
+        return DB::table('existing_cooperatives as cooperatives')
+            ->whereNull('cooperatives.deleted_at')
+            ->select('cooperatives.district_id')
+            ->addSelect($column)
+            ->selectRaw('COUNT(cooperatives.id) as total')
+            ->groupBy('cooperatives.district_id', $column)
+            ->orderBy('cooperatives.district_id')
+            ->orderBy($column)
+            ->get()
+            ->map(fn ($item) => [
+                'district_id' => $item->district_id,
+                'label' => $item->{$column} ?: 'Belum diisi',
+                'count' => (int) $item->total,
+            ])
+            ->all();
     }
 
     private function getBreakdown(string $column): array
@@ -120,6 +165,9 @@ class ExistingCooperativeController extends Controller
             ->get()
             ->map(fn ($item) => [
                 'label' => $item->{$column} ?: 'Belum diisi',
+                'value' => $item->{$column} === null || $item->{$column} === ''
+                    ? '__empty'
+                    : $item->{$column},
                 'count' => (int) $item->total,
             ])
             ->all();
