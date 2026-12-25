@@ -194,13 +194,29 @@ Route::middleware(['auth', 'route.permission'])->group(function () {
     Route::resource('cooperations', CooperationController::class);
     Route::get('cooperation-managers/export', [CooperationManagerController::class, 'export'])
         ->name('cooperation-managers.export');
+    Route::get('cooperation-managers/template', [CooperationManagerController::class, 'downloadTemplate'])
+        ->name('cooperation-managers.template');
+    Route::post('cooperation-managers/import', [CooperationManagerController::class, 'import'])
+        ->name('cooperation-managers.import');
     Route::resource('cooperation-managers', CooperationManagerController::class)->except(['show']);
+    Route::get('cooperation-sarpras/template', [CooperationSarprasController::class, 'downloadTemplate'])
+        ->name('cooperation-sarpras.template');
+    Route::post('cooperation-sarpras/import', [CooperationSarprasController::class, 'import'])
+        ->name('cooperation-sarpras.import');
     Route::resource('cooperation-sarpras', CooperationSarprasController::class)->except(['show']);
     Route::get('cooperation-administrations/export', [CooperationAdministrationController::class, 'export'])
         ->name('cooperation-administrations.export');
+    Route::get('cooperation-administrations/template', [CooperationAdministrationController::class, 'downloadTemplate'])
+        ->name('cooperation-administrations.template');
+    Route::post('cooperation-administrations/import', [CooperationAdministrationController::class, 'import'])
+        ->name('cooperation-administrations.import');
     Route::resource('cooperation-administrations', CooperationAdministrationController::class)->except(['show']);
     Route::get('cooperation-gerais/export', [CooperationGeraiController::class, 'export'])
         ->name('cooperation-gerais.export');
+    Route::get('cooperation-gerais/template', [CooperationGeraiController::class, 'downloadTemplate'])
+        ->name('cooperation-gerais.template');
+    Route::post('cooperation-gerais/import', [CooperationGeraiController::class, 'import'])
+        ->name('cooperation-gerais.import');
     Route::resource('cooperation-gerais', CooperationGeraiController::class)->except(['show']);
     Route::get('/cooperations/{cooperation}/images', [CooperationImageController::class, 'index'])
         ->name('cooperations.images.index');
@@ -215,6 +231,8 @@ Route::middleware(['auth', 'route.permission'])->group(function () {
     Route::resource('contact-managements', ContactManagementController::class);
     Route::resource('weekly-reports', WeeklyReportController::class);
     Route::resource('link-drives', LinkDriveController::class);
+    Route::get('rats/template', [RatController::class, 'downloadTemplate'])->name('rats.template');
+    Route::post('rats/import', [RatController::class, 'import'])->name('rats.import');
     Route::resource('rats', RatController::class)->except(['show']);
     Route::resource('articles', ArticleController::class);
     Route::resource('announcements', AnnouncementController::class);
