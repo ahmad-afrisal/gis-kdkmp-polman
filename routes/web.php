@@ -228,6 +228,10 @@ Route::middleware(['auth', 'route.permission'])->group(function () {
     Route::resource('pmo-documentations', DocumentationPmoController::class);
     Route::get('/problems/export', [ProblemController::class, 'exportExcel'])->name('problems.export');
     Route::resource('problems', ProblemController::class);
+    Route::get('contact-managements/template', [ContactManagementController::class, 'downloadTemplate'])
+        ->name('contact-managements.template');
+    Route::post('contact-managements/import', [ContactManagementController::class, 'import'])
+        ->name('contact-managements.import');
     Route::resource('contact-managements', ContactManagementController::class);
     Route::resource('weekly-reports', WeeklyReportController::class);
     Route::resource('link-drives', LinkDriveController::class);

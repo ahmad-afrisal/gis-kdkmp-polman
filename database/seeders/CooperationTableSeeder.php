@@ -2360,7 +2360,7 @@ class CooperationTableSeeder extends Seeder
             ],
             [
                 'id' => '7604140803010',
-                'name' => ' KOPERASI DESA MERAH PUTIH TANDASSURA',
+                'name' => 'KOPERASI DESA MERAH PUTIH TANDASSURA',
                 'legal_entity_number' => 'AHU-0020800.AH.01.29.TAHUN 2025',
                 'date_legal_entity_number' => '2025/06/04',
                 'full_address' => 'DESA TANDASSURA',
@@ -4247,7 +4247,7 @@ class CooperationTableSeeder extends Seeder
                 'full_address' => 'Desa Banato Rejo',
                 'village_id' => 120,
                 'bussiness_assistant_id' => 14,
-                'latitude' => '-3.339427662562383,',
+                'latitude' => '-3.339427662562383',
                 'longtitude' => '119.23862112436102',
                 'phone' => '',
                 'email' => '',
