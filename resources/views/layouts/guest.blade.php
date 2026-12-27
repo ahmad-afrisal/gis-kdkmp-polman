@@ -20,10 +20,20 @@
 </head>
 
 <body class="bg-gray-50 min-h-screen">
-
-
-    <!-- HEADER -->
-    <header x-data="{ open: false }" class="bg-gradient-to-r from-green-50 to-green-100">
+    @if (request()->routeIs('dashboard') && auth()->check())
+        <div x-data="{ open: false }" class="flex min-h-screen bg-gray-100">
+            @include('components.sidebar')
+            <div x-show="open" @click="open = false" class="fixed inset-0 z-20 bg-black/50 lg:hidden"></div>
+            <div class="flex min-w-0 flex-1 flex-col">
+                @include('components.header')
+                <div class="flex-1">
+                    {{ $slot }}
+                </div>
+            </div>
+        </div>
+    @else
+        <!-- HEADER -->
+        <header x-data="{ open: false }" class="bg-gradient-to-r from-green-50 to-green-100">
 
         <div class="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
 
@@ -77,12 +87,19 @@
                 </a>
             </div>
         </div>
-    </header>
+        </header>
 
-    {{ $slot }}
+        {{ $slot }}
+    @endif
 
     <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
     <script type="text/javascript" src="https://code.jquery.com/jquery-3.4.1.min.js"></script>
+    @if (request()->routeIs('dashboard') && auth()->check())
+        <script src="https://unpkg.com/lucide@latest"></script>
+        <script>
+            lucide.createIcons();
+        </script>
+    @endif
     {{ $script ?? '' }}
 
 

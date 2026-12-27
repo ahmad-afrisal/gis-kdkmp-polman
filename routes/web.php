@@ -58,7 +58,7 @@ Route::middleware('auth')->get('/access-denied', function () {
 
 
 Route::middleware(['auth', 'route.permission'])->group(function () {
-    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard', [HomeController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/2026', [DashboardController::class, 'dashboard2026'])->name('dashboard.2026');
     Route::get('/dashboard/2026/form-eight', [DashboardController::class, 'formEight'])->name('dashboard.form-eight');
     Route::get('/dashboard/2026/form-nine', [DashboardController::class, 'formNine'])->name('dashboard.form-nine');

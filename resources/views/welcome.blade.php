@@ -1365,23 +1365,26 @@
                         cooperativeCardsTrack.scrollWidth - 1;
                 }
 
-                cooperativeCardsSearch.addEventListener('input', renderCooperativeCards);
-                cooperativeCardsTrack.addEventListener('scroll', updateCardNavigation);
-                previousCardsButton.addEventListener('click', () => {
-                    cooperativeCardsTrack.scrollBy({
-                        left: -cooperativeCardsTrack.clientWidth * 0.8,
-                        behavior: 'smooth'
+                if (cooperativeCardsTrack && cooperativeCardsSearch && cooperativeCardsCount &&
+                    previousCardsButton && nextCardsButton) {
+                    cooperativeCardsSearch.addEventListener('input', renderCooperativeCards);
+                    cooperativeCardsTrack.addEventListener('scroll', updateCardNavigation);
+                    previousCardsButton.addEventListener('click', () => {
+                        cooperativeCardsTrack.scrollBy({
+                            left: -cooperativeCardsTrack.clientWidth * 0.8,
+                            behavior: 'smooth'
+                        });
                     });
-                });
-                nextCardsButton.addEventListener('click', () => {
-                    cooperativeCardsTrack.scrollBy({
-                        left: cooperativeCardsTrack.clientWidth * 0.8,
-                        behavior: 'smooth'
+                    nextCardsButton.addEventListener('click', () => {
+                        cooperativeCardsTrack.scrollBy({
+                            left: cooperativeCardsTrack.clientWidth * 0.8,
+                            behavior: 'smooth'
+                        });
                     });
-                });
-                window.addEventListener('resize', updateCardNavigation);
+                    window.addEventListener('resize', updateCardNavigation);
 
-                renderCooperativeCards();
+                    renderCooperativeCards();
+                }
                 addCooperationMarkers();
                 addExistingMarkers();
                 toggleButtons.forEach(button => {
@@ -1841,7 +1844,7 @@
                 </aside>
             </section>
 
-            <section class="mt-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+            {{-- <section class="mt-7 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
                 aria-labelledby="cooperative-cards-heading">
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div>
@@ -1878,7 +1881,7 @@
                 <div id="cooperative-cards-track"
                     class="mt-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-smooth pb-2" role="list"
                     aria-label="Kartu informasi koperasi" tabindex="0"></div>
-            </section>
+            </section> --}}
 
             <footer class="mt-8 border-t border-slate-200 py-5 text-center text-xs text-slate-500">
                 Pusat Informasi Koperasi Kabupaten Polewali Mandar
