@@ -52,4 +52,26 @@ class CooperationVervalTest extends TestCase
             )->fails());
         }
     }
+
+    public function test_savings_and_member_count_are_optional_non_negative_integers(): void
+    {
+        $rules = (new CooperationStoreRequest())->rules();
+        $optionalCountRules = array_intersect_key($rules, array_flip([
+            'principal_saving',
+            'mandatory_saving',
+            'number_of_member',
+        ]));
+
+        $this->assertFalse(Validator::make([
+            'principal_saving' => null,
+            'mandatory_saving' => null,
+            'number_of_member' => null,
+        ], $optionalCountRules)->fails());
+
+        $this->assertTrue(Validator::make([
+            'principal_saving' => -1,
+            'mandatory_saving' => 0,
+            'number_of_member' => 10,
+        ], $optionalCountRules)->fails());
+    }
 }

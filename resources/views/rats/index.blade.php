@@ -60,6 +60,9 @@
                             </button>
                         @endcan
                         @can('rats.view')
+                            <a href="{{ route('rats.export') }}" class="rounded bg-blue-600 px-4 py-3 font-bold text-white shadow-lg hover:bg-blue-700">
+                                Export Excel
+                            </a>
                             <a href="{{ route('rats.template') }}" class="rounded bg-indigo-600 px-4 py-3 font-bold text-white shadow-lg hover:bg-indigo-700">
                                 Download Template
                             </a>

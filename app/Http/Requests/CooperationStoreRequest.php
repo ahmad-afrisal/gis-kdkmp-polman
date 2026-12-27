@@ -32,8 +32,9 @@ class CooperationStoreRequest extends FormRequest
             'longtitude' => 'nullable|string',
             'phone' => 'nullable|string|max:20',
             'email' => 'nullable|email|max:255',
-            'principal_saving' => 'required|integer|min:0',
-            'mandatory_saving' => 'required|integer|min:0',
+            'principal_saving' => 'nullable|integer|min:0',
+            'mandatory_saving' => 'nullable|integer|min:0',
+            'number_of_member' => 'nullable|integer|min:0',
             'subdomain' => 'required|string',
 
             // outlet flags
@@ -67,8 +68,6 @@ class CooperationStoreRequest extends FormRequest
             'full_address.required' => 'Alamat lengkap wajib diisi.',
             'village_id.required' => 'Desa wajib dipilih.',
             'bussiness_assistant_id.required' => 'Asisten Bisnis wajib dipilih.',
-            'principal_saving.required' => 'Simpanan pokok wajib diisi.',
-            'mandatory_saving.required' => 'Simpanan wajib wajib diisi.',
         ];
     }
 }

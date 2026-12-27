@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\CooperationExport;
 use App\Http\Requests\CooperationStoreRequest;
 use App\Http\Requests\CooperationUpdateRequest;
 use App\Models\BussinessAssistant;
 use App\Models\Cooperation;
 use App\Models\District;
 use App\Models\Village;
+use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
 use Yajra\DataTables\Facades\DataTables;
 
 class CooperationController extends Controller
@@ -18,31 +21,49 @@ class CooperationController extends Controller
     public function index()
     {
         if (request()->ajax()) {
-            $query = Cooperation::query(); // ambil data farmer + user
+            $query = Cooperation::query()
+                ->with(['village.district', 'formSeven']);
 
             return DataTables::of($query)
+                ->addColumn('location', function (Cooperation $item) {
+                    return collect([
+                        $item->village?->name,
+                        $item->village?->district?->name,
+                    ])->filter()->implode(', ') ?: '-';
+                })
+                ->addColumn('number_of_member', fn (Cooperation $item) => $item->formSeven?->number_of_member ?? '-')
+                ->editColumn('principal_saving', fn (Cooperation $item) => $item->principal_saving === null
+                    ? '-'
+                    : 'Rp ' . number_format((int) $item->principal_saving, 0, ',', '.'))
+                ->editColumn('mandatory_saving', fn (Cooperation $item) => $item->mandatory_saving === null
+                    ? '-'
+                    : 'Rp ' . number_format((int) $item->mandatory_saving, 0, ',', '.'))
                 ->addColumn('status_verval', function ($item) {
-                    return $item->status_verval ? 'YA' : 'BELUM';
+                    return $item->status_verval
+                        ? '<span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">Terverifikasi</span>'
+                        : '<span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-700">Belum</span>';
                 })
                 ->addColumn('action', function ($item) {
-                    return '
-                    <a href="' . route('cooperations.images.index', $item->id) . '"
-                        class="inline-block bg-blue-500 hover:bg-blue-700 text-white font-bold py-1 px-2 rounded shadow-lg">
-                        Kelola Gambar
-                    </a>
-                    <a href="' . route('cooperations.edit', $item->id) . '" 
-                        class="inline-block bg-gray-500 hover:bg-gray-700 text-white font-bold py-1 px-2 rounded shadow-lg">
-                        Edit
-                    </a>
-                    <form class="inline-block" action="' . route('cooperations.destroy', $item->id) . '" method="POST" onsubmit="return confirm(\'Yakin hapus data ini?\')">
-                        ' . csrf_field() . method_field('delete') . '
-                        <button type="submit" class="bg-red-500 hover:bg-red-700 text-white font-bold py-1 px-2 mx-3 rounded shadow-lg">
-                            Hapus
-                        </button>
-                    </form>
-                ';
+                    $actions = '<div class="flex flex-wrap justify-center gap-2">';
+
+                    if (auth()->user()->can('cooperations.view')) {
+                        $actions .= '<a href="' . route('cooperations.show', $item) . '" class="rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200">Detail</a>';
+                        $actions .= '<a href="' . route('cooperations.images.index', $item) . '" class="rounded-lg bg-sky-100 px-3 py-2 text-xs font-bold text-sky-700 hover:bg-sky-200">Gambar</a>';
+                    }
+
+                    if (auth()->user()->can('cooperations.edit')) {
+                        $actions .= '<a href="' . route('cooperations.edit', $item) . '" class="rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-800 hover:bg-amber-200">Edit</a>';
+                    }
+
+                    if (auth()->user()->can('cooperations.delete')) {
+                        $actions .= '<form action="' . route('cooperations.destroy', $item) . '" method="POST" onsubmit="return confirm(\'Hapus data koperasi ini?\')">'
+                            . csrf_field() . method_field('DELETE')
+                            . '<button type="submit" class="rounded-lg bg-rose-100 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-200">Hapus</button></form>';
+                    }
+
+                    return $actions . '</div>';
                 })
-                ->rawColumns(['action'])
+                ->rawColumns(['status_verval', 'action'])
                 ->make(true);
         }
 
@@ -57,14 +78,21 @@ class CooperationController extends Controller
             'phone',
             'email',
             'nib'
-        )->whereNotNull('latitude')->get();
+        )->whereNotNull('latitude')->whereNotNull('longtitude')->get();
 
         $villages = Village::select('id', 'type', 'name', 'geojson')->get();
 
         $districts = District::select('id', 'name', 'geojson')->get();
+        $totalCooperations = Cooperation::count();
+        $mappedCooperations = $locations->count();
 
-
-        return view('cooperation.index', compact('locations', 'villages', 'districts'));
+        return view('cooperation.index', compact(
+            'locations',
+            'villages',
+            'districts',
+            'totalCooperations',
+            'mappedCooperations'
+        ));
     }
 
     /**
@@ -72,8 +100,8 @@ class CooperationController extends Controller
      */
     public function create()
     {
-        $villages = Village::pluck('name', 'id');
-        $bussinessAssistants = BussinessAssistant::pluck('name', 'id');
+        $villages = Village::orderBy('name')->pluck('name', 'id');
+        $bussinessAssistants = BussinessAssistant::orderBy('name')->pluck('name', 'id');
 
         return view('cooperation.create', compact('villages', 'bussinessAssistants'));
     }
@@ -83,7 +111,17 @@ class CooperationController extends Controller
      */
     public function store(CooperationStoreRequest $request)
     {
-        Cooperation::create($request->validated());
+        $data = $request->validated();
+        $numberOfMembers = $data['number_of_member'] ?? null;
+        unset($data['number_of_member']);
+
+        DB::transaction(function () use ($data, $numberOfMembers) {
+            $cooperation = Cooperation::create($data);
+
+            if ($numberOfMembers !== null) {
+                $cooperation->formSeven()->create(['number_of_member' => $numberOfMembers]);
+            }
+        });
 
         return redirect()->route('cooperations.index')
             ->with('success', 'Data koperasi berhasil disimpan.');
@@ -92,9 +130,11 @@ class CooperationController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show(Cooperation $cooperation)
     {
-        //
+        $cooperation->load(['village.district', 'bussinessAssistant', 'formSeven']);
+
+        return view('cooperation.show', compact('cooperation'));
     }
 
     /**
@@ -102,8 +142,9 @@ class CooperationController extends Controller
      */
     public function edit(Cooperation $cooperation)
     {
-        $villages = Village::pluck('name', 'id');
-        $bussinessAssistants = BussinessAssistant::pluck('name', 'id');
+        $cooperation->load('formSeven');
+        $villages = Village::orderBy('name')->pluck('name', 'id');
+        $bussinessAssistants = BussinessAssistant::orderBy('name')->pluck('name', 'id');
 
         return view('cooperation.edit', compact('cooperation', 'villages', 'bussinessAssistants'));
     }
@@ -113,7 +154,20 @@ class CooperationController extends Controller
      */
     public function update(CooperationUpdateRequest $request, Cooperation $cooperation)
     {
-        $cooperation->update($request->validated());
+        $data = $request->validated();
+        $numberOfMembers = $data['number_of_member'] ?? null;
+        unset($data['number_of_member']);
+
+        DB::transaction(function () use ($cooperation, $data, $numberOfMembers) {
+            $cooperation->update($data);
+
+            $formSeven = $cooperation->formSeven()->first();
+            if ($formSeven) {
+                $formSeven->update(['number_of_member' => $numberOfMembers]);
+            } elseif ($numberOfMembers !== null) {
+                $cooperation->formSeven()->create(['number_of_member' => $numberOfMembers]);
+            }
+        });
 
         return redirect()->route('cooperations.index')
             ->with('success', 'Data koperasi berhasil diperbarui.');
@@ -122,8 +176,16 @@ class CooperationController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(string $id)
+    public function destroy(Cooperation $cooperation)
     {
-        //
+        $cooperation->delete();
+
+        return redirect()->route('cooperations.index')
+            ->with('success', 'Data koperasi berhasil dihapus.');
+    }
+
+    public function export()
+    {
+        return Excel::download(new CooperationExport(), 'data-koperasi-merah-putih.xlsx');
     }
 }

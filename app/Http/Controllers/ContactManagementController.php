@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\ContactManagementExport;
 use App\Exports\ContactManagementTemplateExport;
 use App\Http\Requests\ContactManagementStoreRequest;
 use App\Http\Requests\ContactManagementUpdateRequest;
@@ -107,6 +108,14 @@ class ContactManagementController extends Controller
         return Excel::download(
             new ContactManagementTemplateExport(),
             'template-kontak-pengurus-kdkmp.xlsx'
+        );
+    }
+
+    public function export()
+    {
+        return Excel::download(
+            new ContactManagementExport(),
+            'data-kontak-pengurus-kdkmp.xlsx'
         );
     }
 

@@ -191,6 +191,8 @@ Route::middleware(['auth', 'route.permission'])->group(function () {
     Route::resource('polygons', PolygonController::class);
     Route::get('bussiness-assistants/performance/{id}', [BussinessAssistantController::class, 'performance'])->name('bussiness-assistants.performance');
     Route::resource('bussiness-assistants', BussinessAssistantController::class);
+    Route::get('cooperations/export', [CooperationController::class, 'export'])
+        ->name('cooperations.export');
     Route::resource('cooperations', CooperationController::class);
     Route::get('cooperation-managers/export', [CooperationManagerController::class, 'export'])
         ->name('cooperation-managers.export');
@@ -199,6 +201,8 @@ Route::middleware(['auth', 'route.permission'])->group(function () {
     Route::post('cooperation-managers/import', [CooperationManagerController::class, 'import'])
         ->name('cooperation-managers.import');
     Route::resource('cooperation-managers', CooperationManagerController::class)->except(['show']);
+    Route::get('cooperation-sarpras/export', [CooperationSarprasController::class, 'export'])
+        ->name('cooperation-sarpras.export');
     Route::get('cooperation-sarpras/template', [CooperationSarprasController::class, 'downloadTemplate'])
         ->name('cooperation-sarpras.template');
     Route::post('cooperation-sarpras/import', [CooperationSarprasController::class, 'import'])
@@ -228,6 +232,8 @@ Route::middleware(['auth', 'route.permission'])->group(function () {
     Route::resource('pmo-documentations', DocumentationPmoController::class);
     Route::get('/problems/export', [ProblemController::class, 'exportExcel'])->name('problems.export');
     Route::resource('problems', ProblemController::class);
+    Route::get('contact-managements/export', [ContactManagementController::class, 'export'])
+        ->name('contact-managements.export');
     Route::get('contact-managements/template', [ContactManagementController::class, 'downloadTemplate'])
         ->name('contact-managements.template');
     Route::post('contact-managements/import', [ContactManagementController::class, 'import'])
@@ -235,6 +241,7 @@ Route::middleware(['auth', 'route.permission'])->group(function () {
     Route::resource('contact-managements', ContactManagementController::class);
     Route::resource('weekly-reports', WeeklyReportController::class);
     Route::resource('link-drives', LinkDriveController::class);
+    Route::get('rats/export', [RatController::class, 'export'])->name('rats.export');
     Route::get('rats/template', [RatController::class, 'downloadTemplate'])->name('rats.template');
     Route::post('rats/import', [RatController::class, 'import'])->name('rats.import');
     Route::resource('rats', RatController::class)->except(['show']);

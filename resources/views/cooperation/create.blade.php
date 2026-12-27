@@ -17,7 +17,8 @@
             <style>
                 #map {
                     width: 100%;
-                    height: 80vh;
+                    height: 360px;
+                    border-radius: 1rem;
                 }
 
                 .select2-container--default .select2-selection--single {
@@ -32,6 +33,14 @@
                 .select2-container--default .select2-selection--single .select2-selection__arrow {
                     height: 38px !important;
                     right: 10px !important;
+                }
+
+                #cooperation-outlet-fields > div {
+                    margin: 0;
+                    border: 1px solid #e2e8f0;
+                    border-radius: 1rem;
+                    background: #fff;
+                    padding: 1rem;
                 }
             </style>
         </x-slot>
@@ -168,78 +177,24 @@
                         </div>
                     @endif
 
-                    <form method="POST" action="{{ route('cooperations.store') }}">
+                    <form method="POST" action="{{ route('cooperations.store') }}"
+                        class="cooperation-form overflow-hidden rounded-3xl border border-slate-200 bg-slate-50 shadow-xl">
                         @csrf
+                        <div class="space-y-6 p-5 sm:p-8">
+                            <div class="border-b border-slate-200 pb-5">
+                                <p class="text-xs font-bold uppercase tracking-[0.18em] text-emerald-700">Koperasi Merah Putih</p>
+                                <h1 class="mt-1 text-2xl font-extrabold text-slate-900">Tambah Koperasi</h1>
+                                <p class="mt-1 text-sm text-slate-500">Isi profil dan data operasional koperasi. Kolom bertanda * wajib diisi.</p>
+                            </div>
 
-                        <label class="block mb-2 font-medium">Nama KDKMP : </label>
-                        <input type="text" name="name" value="{{ old('name') }}"
-                            class="w-full border
-                    rounded p-2 mb-4">
+                            @include('cooperation.partials.basic-fields')
 
-                        <label class="block mb-2 font-medium">SK AHU : </label>
-                        <input type="text" name="legal_entity_number" value="{{ old('legal_entity_number') }}"
-                            class="w-full border
-                    rounded p-2 mb-4">
-
-                        <label class="block mb-2 font-medium">Tanggal SK AHU : </label>
-                        <input type="date" value="{{ old('date_legal_entity_number') }}"
-                            name="date_legal_entity_number" class="w-full border rounded p-2 mb-4">
-
-                        <label class="block mb-2 font-medium">Alamat Lengkap :</label>
-                        <textarea name="full_address" class="w-full border rounded p-2 mb-4">{{ old('full_address') }}</textarea>
-
-                        <div class="mb-6">
-                            <label class="block mb-2 font-medium">Desa : </label>
-                            <select name="village_id" id="village_id" class="w-full border rounded p-2 mb-4 select2">
-                                <option value="">-- Pilih Desa --</option>
-                                @foreach ($villages as $id => $name)
-                                    <option value="{{ $id }}"
-                                        {{ old('village_id') == $id ? 'selected' : '' }}>
-                                        {{ $id }} - {{ $name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        <div class="mb-6">
-                            <label class="block mb-2 font-medium">Bussiness Assistant : </label>
-                            <select name="bussiness_assistant_id" id="bussiness_assistant_id"
-                                class="w-full border rounded p-2 mb-4 select2">
-                                <option value="">-- Pilih Bussiness Assistant --</option>
-                                @foreach ($bussinessAssistants as $id => $name)
-                                    <option value="{{ $id }}"
-                                        {{ old('bussiness_assistant_id') == $id ? 'selected' : '' }}>
-                                        {{ $id }} - {{ $name }}
-                                    </option>
-                                @endforeach
-                            </select>
-                        </div>
-
-                        <label class="block mb-2 font-medium">Nomor Telepon : </label>
-                        <input type="text" name="phone" value="{{ old('phone') }}"
-                            class="w-full border rounded p-2 mb-4">
-
-                        <label class="block mb-2 font-medium">Email : </label>
-                        <input type="email" name="email" value="{{ old('email') }}"
-                            class="w-full border rounded p-2 mb-4">
-
-                        <label class="block mb-2 font-medium">Tabungan Pokok : </label>
-                        <input type="number" name="principal_saving" value="{{ old('principal_saving') }}"
-                            class="w-full border rounded p-2 mb-4">
-
-                        <label class="block mb-2 font-medium">Tabungan Wajib : </label>
-                        <input type="number" name="mandatory_saving" value="{{ old('mandatory_saving') }}"
-                            class="w-full border rounded p-2 mb-4">
-
-                        <label class="block mb-2 font-medium">Sub Domain : </label>
-                        <input type="text" name="subdomain" value="{{ old('subdomain') }}"
-                            class="w-full border rounded p-2 mb-4">
-
-                        <label class="block mb-2 font-medium">Nama Ketua : </label>
-                        <input type="text" name="leader_name" value="{{ old('leader_name') }}"
-                            class="w-full border rounded p-2 mb-4">
-
-                        <div class="flex flex-wrap -mx-3 mb-6">
+                            <section id="cooperation-outlet-fields" class="grid grid-cols-1 gap-3 md:grid-cols-2">
+                                <div class="md:col-span-2">
+                                    <h2 class="text-lg font-bold text-slate-900">Gerai dan status</h2>
+                                    <p class="mt-1 text-sm text-slate-500">Pilih kondisi untuk setiap layanan koperasi.</p>
+                                </div>
+                                <div class="flex flex-wrap -mx-3 mb-6">
                             <div class="w-full px-3">
                                 <label class="block mb-2 font-medium">
                                     Gerai Sembako :
@@ -565,26 +520,35 @@
 
 
 
-                        <!-- MAP -->
-                        <label class="block mb-2 font-medium">Lokasi Koperasi:</label>
-                        <div id="map" class="w-full h-64 mb-4 border rounded"></div>
+                            </section>
 
-                        <div class="grid grid-cols-2 gap-4">
-                            <div>
-                                <label class="block mb-2 font-medium">Latitude:</label>
-                                <input type="text" id="latitude" name="latitude"
-                                    class="w-full border rounded p-2">
-                            </div>
-                            <div>
-                                <label class="block mb-2 font-medium">Longitude:</label>
-                                <input type="text" id="longtitude" name="longtitude"
-                                    class="w-full border rounded p-2">
+                            <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                                <div class="mb-4">
+                                    <h2 class="text-lg font-bold text-slate-900">Lokasi koperasi</h2>
+                                    <p class="mt-1 text-sm text-slate-500">Klik peta untuk mengisi koordinat, atau masukkan secara manual.</p>
+                                </div>
+                                <div id="map" class="mb-4 w-full overflow-hidden rounded-2xl border border-slate-200"></div>
+                                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                                    <div>
+                                        <label for="latitude" class="mb-1.5 block text-sm font-semibold text-slate-700">Latitude</label>
+                                        <input type="text" id="latitude" name="latitude" value="{{ old('latitude') }}"
+                                            class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm shadow-sm focus:border-emerald-500 focus:ring-emerald-500">
+                                    </div>
+                                    <div>
+                                        <label for="longtitude" class="mb-1.5 block text-sm font-semibold text-slate-700">Longitude</label>
+                                        <input type="text" id="longtitude" name="longtitude" value="{{ old('longtitude') }}"
+                                            class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm shadow-sm focus:border-emerald-500 focus:ring-emerald-500">
+                                    </div>
+                                </div>
+                            </section>
+
+                            <div class="flex flex-col-reverse gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:justify-end">
+                                <a href="{{ route('cooperations.index') }}"
+                                    class="inline-flex items-center justify-center rounded-xl border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700 hover:bg-slate-100">Batal</a>
+                                <button type="submit"
+                                    class="inline-flex items-center justify-center rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white shadow-sm hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2">Simpan Koperasi</button>
                             </div>
                         </div>
-
-                        <button class="mt-4 bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700">
-                            Simpan
-                        </button>
                     </form>
                 </div>
             </div>

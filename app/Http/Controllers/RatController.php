@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\RatExport;
 use App\Exports\RatTemplateExport;
 use App\Imports\RatImport;
 use App\Models\Cooperation;
@@ -101,6 +102,11 @@ class RatController extends Controller
     public function downloadTemplate()
     {
         return Excel::download(new RatTemplateExport(), 'template-rat-kdkmp.xlsx');
+    }
+
+    public function export()
+    {
+        return Excel::download(new RatExport(), 'data-rat-kdkmp.xlsx');
     }
 
     public function import(Request $request)

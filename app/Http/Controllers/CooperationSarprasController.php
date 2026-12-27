@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\CooperationSarprasExport;
 use App\Exports\CooperationSarprasTemplateExport;
 use App\Imports\CooperationSarprasImport;
 use App\Models\Cooperation;
@@ -106,6 +107,14 @@ class CooperationSarprasController extends Controller
         return Excel::download(
             new CooperationSarprasTemplateExport($this->sarprasItems()),
             'template-sarpras-kdkmp.xlsx'
+        );
+    }
+
+    public function export()
+    {
+        return Excel::download(
+            new CooperationSarprasExport($this->sarprasItems()),
+            'data-sarpras-kdkmp.xlsx'
         );
     }
 
