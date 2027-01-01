@@ -42,6 +42,71 @@
                     height: 58vh;
                     min-height: 360px;
                 }
+
+                #cooperation-table,
+                #cooperation-table tbody {
+                    display: block;
+                    width: 100%;
+                }
+
+                #cooperation-table thead {
+                    display: none;
+                }
+
+                #cooperation-table tbody > tr {
+                    display: block;
+                }
+
+                #cooperation-table tbody > tr > td {
+                    display: block;
+                }
+
+                #cooperation-table tbody > tr[hidden] {
+                    display: none !important;
+                }
+
+                #cooperation-table tbody > tr[data-cooperation-row] {
+                    display: grid;
+                    grid-template-columns: repeat(2, minmax(0, 1fr));
+                    gap: .75rem;
+                    margin-bottom: .75rem;
+                    padding: .75rem;
+                    border: 1px solid #e2e8f0;
+                    border-radius: .75rem;
+                    background: white;
+                }
+
+                #cooperation-table tbody > tr[data-cooperation-row] > td {
+                    display: flex;
+                    min-width: 0;
+                    flex-direction: column;
+                    gap: .25rem;
+                    padding: 0;
+                    overflow-wrap: anywhere;
+                    white-space: normal;
+                }
+
+                #cooperation-table tbody > tr[data-cooperation-row] > td::before {
+                    color: #64748b;
+                    font-size: .7rem;
+                    font-weight: 700;
+                    text-transform: uppercase;
+                }
+
+                #cooperation-table tbody > tr[data-cooperation-row] > td[data-label]::before {
+                    content: attr(data-label);
+                }
+
+                #cooperation-table tbody > tr[data-cooperation-row] > td:nth-child(1),
+                #cooperation-table tbody > tr[data-cooperation-row] > td:nth-child(2),
+                #cooperation-table tbody > tr[data-cooperation-row] > td:nth-child(5) {
+                    grid-column: 1 / -1;
+                }
+
+                #cooperation-table tbody > tr[data-cooperation-detail] > td {
+                    display: block;
+                    padding: .75rem;
+                }
             }
         </style>
     </x-slot>
@@ -457,8 +522,37 @@
                 const toggleButtons = document.querySelectorAll('[data-map-mode]');
                 let compositionChart = null;
                 let districtChart = null;
+                let cooperationDistrictChart = null;
+                let cooperationDistrictChartStats = [];
                 let existingTableInitialized = false;
                 let cooperationTableInitialized = false;
+
+                function getCooperationDistrictStats(filters = {}) {
+                    const districtStats = new Map();
+
+                    cooperationDashboardRows.forEach(cooperative => {
+                        if ((filters.sarpras && cooperative.sarpras_filter !== filters.sarpras) ||
+                            (filters.verval && cooperative.status_verval !== filters.verval) ||
+                            (filters.gerai && cooperative.gerai_status !== filters.gerai) ||
+                            (filters.administration &&
+                                cooperative.administration_filter !== filters.administration)) {
+                            return;
+                        }
+
+                        const districtId = String(cooperative.district_id ?? '__empty');
+                        if (!districtStats.has(districtId)) {
+                            districtStats.set(districtId, {
+                                id: districtId,
+                                name: cooperative.district,
+                                count: 0
+                            });
+                        }
+                        districtStats.get(districtId).count += 1;
+                    });
+
+                    return Array.from(districtStats.values())
+                        .sort((first, second) => first.name.localeCompare(second.name, 'id-ID'));
+                }
 
                 function applyCooperationFilters() {
                     const filters = {
@@ -499,7 +593,53 @@
 
                     document.getElementById('cooperation-table-count').textContent =
                         `${visibleCount.toLocaleString('id-ID')} dari ${cooperationDashboardRows.length.toLocaleString('id-ID')} koperasi`;
+                    updateCooperationDistrictChart(filters);
                 }
+
+                function updateCooperationDistrictChart(filters) {
+                    if (!cooperationDistrictChart) return;
+
+                    cooperationDistrictChartStats = getCooperationDistrictStats(filters);
+                    cooperationDistrictChart.data.labels = cooperationDistrictChartStats.map(item => item.name);
+                    cooperationDistrictChart.data.datasets[0].data =
+                        cooperationDistrictChartStats.map(item => item.count);
+                    document.getElementById('cooperation-district-chart-empty').style.display =
+                        cooperationDistrictChartStats.length > 0 ? 'none' : 'flex';
+                    cooperationDistrictChart.update();
+                }
+
+                const persistentCountLabelsPlugin = {
+                    id: 'persistentCountLabels',
+                    afterDatasetsDraw(chart) {
+                        const context = chart.ctx;
+                        context.save();
+                        context.font = '600 12px sans-serif';
+                        context.textBaseline = 'middle';
+
+                        chart.data.datasets.forEach((dataset, datasetIndex) => {
+                            chart.getDatasetMeta(datasetIndex).data.forEach((element, index) => {
+                                const rawValue = dataset.data[index];
+                                if (rawValue === null || rawValue === undefined) return;
+
+                                const label = Number(rawValue).toLocaleString('id-ID');
+                                if (chart.config.type === 'bar' && chart.options.indexAxis === 'y') {
+                                    const bar = element.getProps(['x', 'y', 'base'], true);
+                                    const barWidth = Math.abs(bar.x - bar.base);
+                                    const textWidth = context.measureText(label).width;
+                                    context.textAlign = barWidth > textWidth + 12 ? 'right' : 'left';
+                                    context.fillStyle = barWidth > textWidth + 12 ? '#ffffff' : '#334155';
+                                    context.fillText(
+                                        label,
+                                        barWidth > textWidth + 12 ? bar.x - 6 : bar.x + 6,
+                                        bar.y
+                                    );
+                                }
+                            });
+                        });
+
+                        context.restore();
+                    }
+                };
 
                 function appendCooperationDetails(container, groups) {
                     const grid = document.createElement('div');
@@ -542,40 +682,27 @@
                     container.replaceChildren(grid);
                 }
 
-                function createCooperationTableRow(cooperative) {
+                function createCooperationTableRow(cooperative, rowNumber) {
                     const row = document.createElement('tr');
                     row.dataset.cooperationRow = 'true';
                     row.className = 'border-b border-slate-100 align-top hover:bg-rose-50/40';
                     row.cooperativeDashboardData = cooperative;
-                    const progress = cooperative.development_progress === null ||
-                        cooperative.development_progress === undefined ?
-                        'Belum diisi' :
-                        `${Number(cooperative.development_progress).toLocaleString('id-ID')}%`;
                     const values = [
-                        cooperative.id,
+                        rowNumber,
                         cooperative.name,
-                        `${cooperative.district} / ${cooperative.village}`,
                         cooperative.leader,
-                        Number(cooperative.member_count).toLocaleString('id-ID'),
-                        cooperative.status_verval === 'ya' ? 'Terverifikasi' : 'Belum',
                         cooperative.manager_name,
-                        cooperative.gerai_status_label,
-                        progress,
-                        `${cooperative.administration_count}/${cooperative.administration_total}`,
-                        `${cooperative.sarpras_count}/${cooperative.sarpras_total}`,
-                        cooperative.rat_count ?
-                            `${cooperative.rat_count} tanggal` :
-                            (cooperative.rat_filter === 'ya' ? 'Ya (Formulir 10)' :
-                                (cooperative.rat_filter === 'tidak' ? 'Belum dilaksanakan' : 'Belum diisi'))
                     ];
+                    const labels = ['Nomor Urut', 'Nama Koperasi', 'Ketua', 'Manager'];
 
                     values.forEach((value, index) => {
                         const cell = document.createElement('td');
-                        cell.className = 'whitespace-nowrap px-3 py-3 text-xs text-slate-700';
+                        cell.className = 'px-3 py-3 text-xs text-slate-700';
+                        cell.dataset.label = labels[index];
                         if (index === 1 && cooperative.profile_url) {
                             const link = document.createElement('a');
                             link.href = cooperative.profile_url;
-                            link.className = 'font-bold text-rose-700 hover:text-rose-900';
+                            link.className = 'break-words font-bold text-rose-700 hover:text-rose-900';
                             link.textContent = value || 'Nama belum diisi';
                             cell.appendChild(link);
                         } else {
@@ -586,6 +713,7 @@
 
                     const detailCell = document.createElement('td');
                     detailCell.className = 'px-3 py-3 text-xs';
+                    detailCell.dataset.label = 'Aksi';
                     const toggle = document.createElement('button');
                     toggle.type = 'button';
                     toggle.className = 'whitespace-nowrap rounded-lg border border-rose-200 px-3 py-2 font-bold text-rose-700 transition hover:bg-rose-50';
@@ -593,9 +721,10 @@
                     toggle.setAttribute('aria-expanded', 'false');
 
                     const detailRow = document.createElement('tr');
+                    detailRow.dataset.cooperationDetail = 'true';
                     detailRow.hidden = true;
                     const detailCellContent = document.createElement('td');
-                    detailCellContent.colSpan = 13;
+                    detailCellContent.colSpan = 5;
                     detailCellContent.className = 'bg-slate-50 p-4';
                     detailRow.appendChild(detailCellContent);
                     row.cooperativeDetailRow = detailRow;
@@ -643,15 +772,15 @@
                     cooperationSarprasStats.forEach(item => {
                         addOption(document.getElementById('cooperation-filter-sarpras-item'), item.key, item.name);
                     });
-                    cooperationDashboardRows.forEach(cooperative => {
-                        const [row, detailsRow] = createCooperationTableRow(cooperative);
+                    cooperationDashboardRows.forEach((cooperative, index) => {
+                        const [row, detailsRow] = createCooperationTableRow(cooperative, index + 1);
                         row.cooperativeDetailRow = detailsRow;
                         document.getElementById('cooperation-table-body').append(row, detailsRow);
                     });
                     if (!cooperationDashboardRows.length) {
                         const emptyRow = document.createElement('tr');
                         const emptyCell = document.createElement('td');
-                        emptyCell.colSpan = 13;
+                        emptyCell.colSpan = 5;
                         emptyCell.className = 'px-4 py-8 text-center text-sm text-slate-500';
                         emptyCell.textContent = 'Belum ada data Koperasi Merah Putih.';
                         emptyRow.appendChild(emptyCell);
@@ -682,8 +811,6 @@
 
                     document.getElementById('cooperation-statistics-grid').innerHTML = [
                         ['Jumlah Anggota', cooperationDashboardStats.members, '♟', 'bg-sky-50 text-sky-700'],
-                        ['Total Simpanan Pokok', cooperationDashboardStats.principal_saving, '◉', 'bg-emerald-50 text-emerald-700', 'currency'],
-                        ['Total Simpanan Wajib', cooperationDashboardStats.mandatory_saving, '▣', 'bg-teal-50 text-teal-700', 'currency'],
                         ['Memiliki Manager', cooperationDashboardStats.managers, '♙', 'bg-violet-50 text-violet-700'],
                         ['Gerai Operasional', cooperationDashboardStats.operational_outlets, '⌂', 'bg-amber-50 text-amber-700'],
                         ['Administrasi Lengkap', cooperationDashboardStats.administration_complete, '▤', 'bg-cyan-50 text-cyan-700'],
@@ -743,6 +870,58 @@
                         document.getElementById('cooperation-filter-gerai').value = item.value;
                         applyCooperationFilters();
                     });
+                    cooperationDistrictChartStats = getCooperationDistrictStats();
+                    cooperationDistrictChart = new Chart(
+                        document.getElementById('cooperation-district-chart'), {
+                            plugins: [persistentCountLabelsPlugin],
+                            type: 'bar',
+                            data: {
+                                labels: cooperationDistrictChartStats.map(item => item.name),
+                                datasets: [{
+                                    label: 'Jumlah koperasi',
+                                    data: cooperationDistrictChartStats.map(item => item.count),
+                                    backgroundColor: '#e11d48',
+                                    borderRadius: 5,
+                                    maxBarThickness: 26
+                                }]
+                            },
+                            options: {
+                                indexAxis: 'y',
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                layout: {
+                                    padding: {
+                                        right: 32
+                                    }
+                                },
+                                onClick: (event, elements) => {
+                                    if (!elements.length) return;
+                                    const district = cooperationDistrictChartStats[elements[0].index];
+                                    const districtFilter = document.getElementById('cooperation-filter-district');
+                                    districtFilter.value = districtFilter.value === district.id ? '' : district.id;
+                                    applyCooperationFilters();
+                                },
+                                plugins: {
+                                    legend: {
+                                        display: false
+                                    }
+                                },
+                                scales: {
+                                    x: {
+                                        beginAtZero: true,
+                                        ticks: {
+                                            precision: 0
+                                        }
+                                    },
+                                    y: {
+                                        ticks: {
+                                            autoSkip: false
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    );
                     new Chart(document.getElementById('cooperation-administration-chart'), {
                         type: 'bar',
                         data: {
@@ -1522,6 +1701,65 @@
                     </article>
                 </div>
 
+                <article class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                    aria-labelledby="cooperation-district-chart-heading">
+                    <div class="mb-3 flex flex-wrap items-end justify-between gap-3">
+                        <div>
+                            <h3 id="cooperation-district-chart-heading" class="font-bold text-slate-900">
+                                Sebaran per Kecamatan
+                            </h3>
+                            <p class="mt-1 text-xs text-slate-500">
+                                Gunakan filter untuk melihat sebaran sesuai kondisi koperasi. Klik batang untuk menyaring daftar per kecamatan.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                        <label class="flex flex-col gap-1 text-xs font-medium text-slate-600">
+                            Sarana/prasarana
+                            <select id="cooperation-filter-sarpras" class="rounded-lg border-slate-200 py-2 text-sm">
+                                <option value="">Semua</option>
+                                <option value="ada">Ada data sarpras</option>
+                                <option value="belum">Belum tersedia</option>
+                            </select>
+                        </label>
+                        <label class="flex flex-col gap-1 text-xs font-medium text-slate-600">
+                            Status verval
+                            <select id="cooperation-filter-verval" class="rounded-lg border-slate-200 py-2 text-sm">
+                                <option value="">Semua status</option>
+                                <option value="ya">Terverifikasi</option>
+                                <option value="belum">Belum terverifikasi</option>
+                            </select>
+                        </label>
+                        <label class="flex flex-col gap-1 text-xs font-medium text-slate-600">
+                            Status gerai
+                            <select id="cooperation-filter-gerai" class="rounded-lg border-slate-200 py-2 text-sm">
+                                <option value="">Semua status</option>
+                                <option value="operasional">Operasional</option>
+                                <option value="belum_buka">Belum buka</option>
+                                <option value="belum_ada">Belum ada</option>
+                                <option value="__empty">Belum diisi</option>
+                            </select>
+                        </label>
+                        <label class="flex flex-col gap-1 text-xs font-medium text-slate-600">
+                            Kelengkapan administrasi
+                            <select id="cooperation-filter-administration" class="rounded-lg border-slate-200 py-2 text-sm">
+                                <option value="">Semua</option>
+                                <option value="lengkap">Lengkap</option>
+                                <option value="sebagian">Sebagian</option>
+                                <option value="belum">Belum tersedia</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="relative h-[420px]">
+                        <canvas id="cooperation-district-chart"
+                            aria-label="Grafik horizontal jumlah Koperasi Merah Putih per kecamatan"></canvas>
+                        <p id="cooperation-district-chart-empty" style="display: none"
+                            class="pointer-events-none absolute inset-0 items-center justify-center bg-white/80 text-center text-sm text-slate-500">
+                            Tidak ada koperasi yang sesuai dengan filter.
+                        </p>
+                    </div>
+                </article>
+
                 <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
                     aria-labelledby="cooperation-table-heading">
                     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -1545,14 +1783,6 @@
                             </select>
                         </label>
                         <label class="flex flex-col gap-1 text-xs font-medium text-slate-600">
-                            Status verval
-                            <select id="cooperation-filter-verval" class="rounded-lg border-slate-200 py-2 text-sm">
-                                <option value="">Semua status</option>
-                                <option value="ya">Terverifikasi</option>
-                                <option value="belum">Belum terverifikasi</option>
-                            </select>
-                        </label>
-                        <label class="flex flex-col gap-1 text-xs font-medium text-slate-600">
                             Manager
                             <select id="cooperation-filter-manager" class="rounded-lg border-slate-200 py-2 text-sm">
                                 <option value="">Semua</option>
@@ -1562,39 +1792,12 @@
                             </select>
                         </label>
                         <label class="flex flex-col gap-1 text-xs font-medium text-slate-600">
-                            Status gerai
-                            <select id="cooperation-filter-gerai" class="rounded-lg border-slate-200 py-2 text-sm">
-                                <option value="">Semua status</option>
-                                <option value="operasional">Operasional</option>
-                                <option value="belum_buka">Belum buka</option>
-                                <option value="belum_ada">Belum ada</option>
-                                <option value="__empty">Belum diisi</option>
-                            </select>
-                        </label>
-                        <label class="flex flex-col gap-1 text-xs font-medium text-slate-600">
                             RAT
                             <select id="cooperation-filter-rat" class="rounded-lg border-slate-200 py-2 text-sm">
                                 <option value="">Semua</option>
                                 <option value="ya">Sudah tercatat</option>
                                 <option value="tidak">Belum dilaksanakan</option>
                                 <option value="belum_diisi">Belum diisi</option>
-                            </select>
-                        </label>
-                        <label class="flex flex-col gap-1 text-xs font-medium text-slate-600">
-                            Administrasi
-                            <select id="cooperation-filter-administration" class="rounded-lg border-slate-200 py-2 text-sm">
-                                <option value="">Semua</option>
-                                <option value="lengkap">Lengkap</option>
-                                <option value="sebagian">Sebagian</option>
-                                <option value="belum">Belum tersedia</option>
-                            </select>
-                        </label>
-                        <label class="flex flex-col gap-1 text-xs font-medium text-slate-600">
-                            Sarana/prasarana
-                            <select id="cooperation-filter-sarpras" class="rounded-lg border-slate-200 py-2 text-sm">
-                                <option value="">Semua</option>
-                                <option value="ada">Ada data sarpras</option>
-                                <option value="belum">Belum tersedia</option>
                             </select>
                         </label>
                         <label class="flex flex-col gap-1 text-xs font-medium text-slate-600">
@@ -1617,23 +1820,15 @@
                         </div>
                     </div>
 
-                    <div class="max-h-[700px] overflow-auto rounded-lg border border-slate-100">
-                        <table class="w-full min-w-[1500px] border-collapse text-left">
+                    <div class="max-h-[700px] overflow-x-hidden overflow-y-auto rounded-lg border border-slate-100">
+                        <table id="cooperation-table" class="w-full table-fixed border-collapse text-left">
                             <thead class="sticky top-0 z-10 bg-slate-100">
                                 <tr class="text-xs uppercase tracking-wide text-slate-600">
-                                    <th class="px-3 py-3">ID</th>
+                                    <th class="px-3 py-3">Nomor Urut</th>
                                     <th class="px-3 py-3">Nama Koperasi</th>
-                                    <th class="px-3 py-3">Kecamatan / Desa</th>
                                     <th class="px-3 py-3">Ketua</th>
-                                    <th class="px-3 py-3">Anggota</th>
-                                    <th class="px-3 py-3">Verval</th>
                                     <th class="px-3 py-3">Manager</th>
-                                    <th class="px-3 py-3">Status Gerai</th>
-                                    <th class="px-3 py-3">Progres</th>
-                                    <th class="px-3 py-3">Administrasi</th>
-                                    <th class="px-3 py-3">Sarpras</th>
-                                    <th class="px-3 py-3">RAT</th>
-                                    <th class="px-3 py-3">Detail</th>
+                                    <th class="px-3 py-3">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody id="cooperation-table-body"></tbody>

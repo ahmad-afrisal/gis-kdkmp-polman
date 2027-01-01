@@ -7,6 +7,7 @@ use App\Exports\CooperationSarprasTemplateExport;
 use App\Imports\CooperationSarprasImport;
 use App\Models\Cooperation;
 use App\Models\CooperationSarpras;
+use App\Models\District;
 use App\Support\CooperationCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,15 +24,27 @@ class CooperationSarprasController extends Controller
      */
     public function index()
     {
+        $sarprasItems = $this->sarprasItems();
+
         if (request()->ajax()) {
-            $query = CooperationSarpras::with('cooperation:id,name')->orderByDesc('updated_at');
+            $query = CooperationSarpras::with([
+                'cooperation:id,name,village_id',
+                'cooperation.village:id,district_id',
+                'cooperation.village.district:id,name',
+            ]);
 
             return DataTables::of($query)
-                ->addColumn('cooperation_name', fn ($item) => $item->cooperation->name ?? '-')
-                ->addColumn('available_count', function ($item) {
+                ->addColumn('cooperation_name', fn ($item) => $item->cooperation?->name ?? '-')
+                ->addColumn('district_name', fn ($item) => $item->cooperation?->village?->district?->name ?? '-')
+                ->addColumn('available_count', function ($item) use ($sarprasItems) {
                     $items = $item->items ?? [];
                     $count = collect($items)->filter(fn ($status) => (int) $status === 1)->count();
-                    return '<span class="bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded">' . $count . ' Ada</span>';
+
+                    return sprintf(
+                        '<span class="bg-green-100 text-green-800 text-xs font-semibold px-2 py-1 rounded">%d dari %d</span>',
+                        $count,
+                        count($sarprasItems)
+                    );
                 })
                 ->addColumn('action', function ($item) {
                     return '
@@ -45,7 +58,83 @@ class CooperationSarprasController extends Controller
                 ->make(true);
         }
 
-        return view('cooperation-sarpras.index');
+        $districts = District::query()->orderBy('name')->get(['id', 'name']);
+        $makeStatistics = fn () => [
+            'total_cooperations' => 0,
+            'recorded_sarpras' => 0,
+            'available_count' => 0,
+            'item_stats' => array_fill_keys(array_keys($sarprasItems), ['available' => 0, 'unavailable' => 0]),
+        ];
+        $districtStatistics = $districts->mapWithKeys(fn (District $district) => [
+            $district->id => array_merge($makeStatistics(), ['id' => $district->id, 'name' => $district->name]),
+        ])->all();
+        $allStatistics = array_merge($makeStatistics(), ['id' => null, 'name' => 'Semua Kecamatan']);
+
+        $cooperations = Cooperation::query()
+            ->with('village:id,district_id')
+            ->get(['id', 'village_id']);
+
+        foreach ($cooperations as $cooperation) {
+            $allStatistics['total_cooperations']++;
+            $districtId = $cooperation->village?->district_id;
+            if ($districtId !== null && isset($districtStatistics[$districtId])) {
+                $districtStatistics[$districtId]['total_cooperations']++;
+            }
+        }
+
+        $sarprasRecords = CooperationSarpras::query()
+            ->with('cooperation:id,village_id', 'cooperation.village:id,district_id')
+            ->get(['cooperation_id', 'items']);
+
+        foreach ($sarprasRecords as $record) {
+            $items = $record->items ?? [];
+            $districtId = $record->cooperation?->village?->district_id;
+            $allStatistics['recorded_sarpras']++;
+            if ($districtId !== null && isset($districtStatistics[$districtId])) {
+                $districtStatistics[$districtId]['recorded_sarpras']++;
+            }
+
+            foreach ($sarprasItems as $key => $label) {
+                $available = (int) ($items[$key] ?? false) === 1;
+                $statKey = $available ? 'available' : 'unavailable';
+                if ($available) {
+                    $allStatistics['available_count']++;
+                }
+                $allStatistics['item_stats'][$key][$statKey]++;
+
+                if ($districtId !== null && isset($districtStatistics[$districtId])) {
+                    if ($available) {
+                        $districtStatistics[$districtId]['available_count']++;
+                    }
+                    $districtStatistics[$districtId]['item_stats'][$key][$statKey]++;
+                }
+            }
+        }
+
+        $allStatistics['unrecorded_sarpras'] = max(
+            0,
+            $allStatistics['total_cooperations'] - $allStatistics['recorded_sarpras']
+        );
+        $allStatistics['availability_percentage'] = $allStatistics['recorded_sarpras'] > 0
+            ? round($allStatistics['available_count'] / ($allStatistics['recorded_sarpras'] * count($sarprasItems)) * 100, 1)
+            : 0;
+        foreach ($districtStatistics as &$statistics) {
+            $statistics['unrecorded_sarpras'] = max(
+                0,
+                $statistics['total_cooperations'] - $statistics['recorded_sarpras']
+            );
+            $statistics['availability_percentage'] = $statistics['recorded_sarpras'] > 0
+                ? round($statistics['available_count'] / ($statistics['recorded_sarpras'] * count($sarprasItems)) * 100, 1)
+                : 0;
+        }
+        unset($statistics);
+
+        return view('cooperation-sarpras.index', [
+            'sarprasItems' => $sarprasItems,
+            'districts' => $districts,
+            'sarprasStatistics' => $allStatistics,
+            'districtSarprasStatistics' => array_values($districtStatistics),
+        ]);
     }
 
     /**

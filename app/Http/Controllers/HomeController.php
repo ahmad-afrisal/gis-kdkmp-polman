@@ -22,18 +22,10 @@ class HomeController extends Controller
             'images',
             'village:id,name,district_id',
             'village.district:id,name',
-            'bussinessAssistant:id,name',
             'contactManagement',
-            'formTwo',
-            'formThree',
-            'formFour',
             'formFives',
-            'formSix',
             'formSeven',
-            'formEight',
-            'formNine',
             'formTen',
-            'simkopdesCompletenes',
             'manager',
             'gerai',
             'administration',
@@ -240,7 +232,6 @@ class HomeController extends Controller
                     ['label' => 'Alamat', 'value' => $cooperation->full_address ?: 'Belum diisi'],
                     ['label' => 'Desa/Kelurahan', 'value' => $cooperation->village->name ?? 'Belum diisi'],
                     ['label' => 'Kecamatan', 'value' => $cooperation->village->district->name ?? 'Belum diisi'],
-                    ['label' => 'Pendamping', 'value' => $cooperation->bussinessAssistant->name ?? 'Belum diisi'],
                     ['label' => 'Telepon koperasi', 'value' => $cooperation->phone ?: 'Belum diisi'],
                     ['label' => 'Email koperasi', 'value' => $cooperation->email ?: 'Belum diisi'],
                     ['label' => 'Simpanan pokok', 'value' => 'Rp ' . number_format((int) $cooperation->principal_saving, 0, ',', '.')],
@@ -282,24 +273,11 @@ class HomeController extends Controller
                     'value' => $value ?: 'Belum diisi',
                 ])->values();
 
-                $formDetails = collect([
-                    'Formulir 2 - Potensi dan kegiatan' => $cooperation->formTwo,
-                    'Formulir 3 - Legalitas dan pembiayaan' => $cooperation->formThree,
-                    'Formulir 4 - Usulan pembiayaan' => $cooperation->formFour,
-                    'Formulir 6 - Aset' => $cooperation->formSix,
-                    'Formulir 7 - Keanggotaan' => $cooperation->formSeven,
-                    'Formulir 8 - Kesiapan sarana' => $cooperation->formEight,
-                    'Formulir 9 - Operasional gerai' => $cooperation->formNine,
-                    'Formulir 10 - Perkembangan koperasi' => $cooperation->formTen,
-                    'Kelengkapan SIMKOPDES' => $cooperation->simkopdesCompletenes,
-                ])->map(fn ($record, $title) => [
-                    'title' => $title,
-                    'items' => $formatFormDetails($record),
-                ])->filter(fn ($group) => count($group['items']) > 0)->values();
-
                 $businessActivities = $cooperation->formFives
+                    ->skip(1)
+                    ->values()
                     ->map(fn ($record, $index) => [
-                        'title' => 'Data usaha ' . ($index + 1),
+                        'title' => 'Data usaha ' . ($index + 2),
                         'items' => $formatFormDetails($record),
                     ])
                     ->values();
@@ -377,7 +355,6 @@ class HomeController extends Controller
                                 'value' => $item['available'] ? 'Tersedia' : 'Belum tersedia',
                             ])->values()],
                         ['title' => 'Riwayat RAT', 'items' => $ratDetails],
-                        ...$formDetails,
                         ...$businessActivities,
                     ],
                 ];
@@ -389,8 +366,6 @@ class HomeController extends Controller
             'mapped' => $cooperationDashboardRows->where('mapped', true)->count(),
             'districts' => $cooperationDashboardRows->pluck('district_id')->filter()->unique()->count(),
             'members' => (int) $cooperationDashboardRows->sum('member_count'),
-            'principal_saving' => (int) $cooperations->sum('principal_saving'),
-            'mandatory_saving' => (int) $cooperations->sum('mandatory_saving'),
             'verified' => $cooperationDashboardRows->where('status_verval', 'ya')->count(),
             'managers' => $cooperationDashboardRows->where('manager_filter', 'ada')->count(),
             'operational_outlets' => $cooperationDashboardRows->where('gerai_status', 'operasional')->count(),
