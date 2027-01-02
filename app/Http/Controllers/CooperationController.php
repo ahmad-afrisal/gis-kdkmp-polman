@@ -7,7 +7,6 @@ use App\Http\Requests\CooperationStoreRequest;
 use App\Http\Requests\CooperationUpdateRequest;
 use App\Models\BussinessAssistant;
 use App\Models\Cooperation;
-use App\Models\District;
 use App\Models\Village;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
@@ -22,22 +21,25 @@ class CooperationController extends Controller
     {
         if (request()->ajax()) {
             $query = Cooperation::query()
-                ->with(['village.district', 'formSeven']);
+                ->select([
+                    'id',
+                    'name',
+                    'village_id',
+                    'status_verval',
+                ])
+                ->with([
+                    'village:id,district_id',
+                    'village.district:id,name',
+                    'contactManagement:id,cooperation_id,leader_name',
+                ])
+                ->orderByDesc('cooperations.id');
 
             return DataTables::of($query)
-                ->addColumn('location', function (Cooperation $item) {
-                    return collect([
-                        $item->village?->name,
-                        $item->village?->district?->name,
-                    ])->filter()->implode(', ') ?: '-';
+                ->skipPaging()
+                ->addColumn('district_name', function (Cooperation $item) {
+                    return $item->village?->district?->name ?? '-';
                 })
-                ->addColumn('number_of_member', fn (Cooperation $item) => $item->formSeven?->number_of_member ?? '-')
-                ->editColumn('principal_saving', fn (Cooperation $item) => $item->principal_saving === null
-                    ? '-'
-                    : 'Rp ' . number_format((int) $item->principal_saving, 0, ',', '.'))
-                ->editColumn('mandatory_saving', fn (Cooperation $item) => $item->mandatory_saving === null
-                    ? '-'
-                    : 'Rp ' . number_format((int) $item->mandatory_saving, 0, ',', '.'))
+                ->addColumn('leader_name', fn (Cooperation $item) => $item->contactManagement?->leader_name ?? '-')
                 ->addColumn('status_verval', function ($item) {
                     return $item->status_verval
                         ? '<span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-700">Terverifikasi</span>'
@@ -67,29 +69,12 @@ class CooperationController extends Controller
                 ->make(true);
         }
 
-        // Ambil data titik untuk peta
-        $locations = Cooperation::select(
-            'name',
-            'latitude',
-            'longtitude',
-            'full_address',
-            'subdomain',
-            'leader_name',
-            'phone',
-            'email',
-            'nib'
-        )->whereNotNull('latitude')->whereNotNull('longtitude')->get();
-
-        $villages = Village::select('id', 'type', 'name', 'geojson')->get();
-
-        $districts = District::select('id', 'name', 'geojson')->get();
         $totalCooperations = Cooperation::count();
-        $mappedCooperations = $locations->count();
+        $mappedCooperations = Cooperation::whereNotNull('latitude')
+            ->whereNotNull('longtitude')
+            ->count();
 
         return view('cooperation.index', compact(
-            'locations',
-            'villages',
-            'districts',
             'totalCooperations',
             'mappedCooperations'
         ));
